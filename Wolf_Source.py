@@ -6547,14 +6547,18 @@ def force_sub_wall(msg, user_id=None):
     user_id = int(user_id or (msg.from_user.id if msg.from_user else 0))
     key = (msg.chat.id, user_id)
     ok, missing = check_force_sub(user_id)
-    previous_id = FORCE_SUB_WALL_MESSAGES.pop(key, None)
+    previous_id = FORCE_SUB_WALL_MESSAGES.get(key)
     if ok:
         if previous_id:
             try:
                 bot.delete_message(msg.chat.id, previous_id)
             except Exception:
                 pass
+            FORCE_SUB_WALL_MESSAGES.pop(key, None)
         return False
+    # Keep one subscription wall per user; do not resend it on every private message.
+    if previous_id:
+        return True
     d = load_admin_data()
     check_errors = [c for c in missing if c.get('_check_error')]
     mk = types.InlineKeyboardMarkup(row_width=1)
