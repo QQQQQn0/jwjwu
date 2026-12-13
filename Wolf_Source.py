@@ -6500,21 +6500,34 @@ def relaunch_saved_child_bots():
             log_err('relaunch_saved_child_bots', e)
 
 def check_force_sub(user_id):
-    """يتفقد فقط الأزرار من نوع (قناة/username) — أزرار الروابط العادية مش شرط للدخول."""
+    """يتحقق من عضوية المستخدم، ويميز بين عدم الاشتراك وخطأ صلاحيات البوت."""
     d = load_admin_data()
     chans = [c for c in d.get('force_channels', []) if c.get('username') or c.get('chat_id')]
     if not chans:
-        # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         return (True, [])
     missing = []
-    for c in chans:
-        target = c.get('username') or c.get('chat_id')
+    for channel in chans:
+        target = channel.get('username') or channel.get('chat_id')
+        if isinstance(target, str) and target.startswith('@'):
+            target = target[1:]
         try:
-            member = bot.get_chat_member(target, user_id)
-            if member.status in ('left', 'kicked', 'banned'):
-                missing.append(c)
-        except Exception:
-            missing.append(c)
+            member = bot.get_chat_member(target, int(user_id))
+            status = getattr(member, 'status', '')
+            is_member = getattr(member, 'is_member', None)
+            if status in ('creator', 'administrator', 'member'):
+                continue
+            if status == 'restricted' and is_member is True:
+                continue
+            if status in ('left', 'kicked', 'banned', 'restricted'):
+                missing.append(channel)
+                continue
+            # حالة غير معروفة: لا نعتبرها اشتراكًا ناجحًا.
+            missing.append(channel)
+        except Exception as e:
+            item = dict(channel)
+            item['_check_error'] = str(e)
+            missing.append(item)
+            log_err('check_force_sub', e)
     return (len(missing) == 0, missing)
 
 def force_sub_wall(msg):
@@ -6522,31 +6535,32 @@ def force_sub_wall(msg):
     if ok:
         return False
     d = load_admin_data()
-    all_buttons = d.get('force_channels', [])
+    check_errors = [c for c in missing if c.get('_check_error')]
     mk = types.InlineKeyboardMarkup(row_width=1)
-    for i, c in enumerate(all_buttons, start=1):
-        # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
+    for c in d.get('force_channels', []):
         if c.get('username'):
             url = f'https://t.me/{c['username'].lstrip('@')}'
         elif c.get('chat_id'):
-            url = None
             try:
                 url = bot.export_chat_invite_link(c['chat_id'])
             except Exception:
                 url = c.get('url', 'https://t.me')
         else:
             url = c.get('url', 'https://t.me')
-        mk.row(types.InlineKeyboardButton(text='Join Channel', url=url))
+        if url:
+            mk.row(types.InlineKeyboardButton(text='Join Channel', url=url))
     mk.row(types.InlineKeyboardButton(text='تحقق من الاشتراك', callback_data='fs_recheck', icon_custom_emoji_id=CE['verify_person']))
     custom_text = d.get('fs_banner_text')
-    if custom_text:
+    if check_errors:
+        txt = '⚠️ تعذر التحقق من الاشتراك في إحدى القنوات. على المطور إضافة البوت مشرفًا بالقناة والتأكد من صحة يوزرها أو آيديها، ثم إعادة المحاولة.'
+        parse_mode = None
+    elif custom_text:
         txt = custom_text
         parse_mode = 'HTML'
     else:
         txt = '*__يجب عليك الانضمام إلى قناة البوت__*'
         parse_mode = 'MarkdownV2'
     try:
-        # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         banner = d.get('fs_banner_photo')
         if banner:
             send_rich_media_photo(msg.chat.id, banner, caption=txt, reply_markup=mk, parse_mode=parse_mode, reply_to_message_id=msg.message_id)
@@ -6563,12 +6577,15 @@ def cb_fs_recheck(call):
         answer_callback_no_emoji(call.id, 'تم التحقق! يمكنك استخدام البوت الآن.', show_alert=True)
         try:
             bot.delete_message(call.message.chat.id, call.message.message_id)
-        except:
+        except Exception:
             pass
     else:
-        names = ', '.join((c.get('title', c.get('username', '')) for c in missing))
-        # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-        answer_callback_no_emoji(call.id, f'لسه محتاج تشترك في: {names}', show_alert=True)
+        check_errors = [c for c in missing if c.get('_check_error')]
+        if check_errors:
+            answer_callback_no_emoji(call.id, 'تعذر فحص القناة. يجب أن يكون البوت مشرفًا بالقناة وأن يكون اليوزر أو الآيدي صحيحًا.', show_alert=True)
+        else:
+            names = ', '.join((c.get('title', c.get('username', '')) for c in missing))
+            answer_callback_no_emoji(call.id, f'لسه محتاج تشترك في: {names}', show_alert=True)
 ADMIN_PANEL_TEXT = f'\n{ce('bolt')} *《 لـوحـة تـحـكـم الأدمـن 》* {ce('bolt')}\n\n{ce('eyes')} *مرحباً بك في مركز التحكم الكامل للبوت*\n{ce('target')} *اختار قسم من الأزرار تحت عشان تبدأ*\n'
 
 def admin_panel_markup():
