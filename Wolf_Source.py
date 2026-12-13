@@ -81,15 +81,9 @@ TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN', '').strip()
 if not TELEGRAM_TOKEN:
     raise RuntimeError('TELEGRAM_TOKEN is required; set it before starting the bot')
 OFFICIAL_BOT_USERNAME = 'X3mhai'
-DEVELOPER_USERNAME = 'cv3zw'
-DEVELOPER_URL = 'https://t.me/cv3zw'
-SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
-BUY_BOT_URL = 'tg://user?id=1736915282'
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-WELCOME_IMAGE_URL = 'https://plain-eeur-prod-public.komododecks.com/202612/13/p9WpINs21gBV3WiFqgns/image.png'
 BOT_DISPLAY_NAME = 'Wolf Source'
 DEVELOPER_PHOTO_URL = ''
-DEVELOPER_IDS = [1736915282]
 ENABLE_RICH_MESSAGES = True
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
 PEXELS_API_KEY = os.environ.get('PEXELS_API_KEY', '').strip()
@@ -117,33 +111,6 @@ def _normalize_tg_username_url(raw: str, fallback_url: str) -> str:
     if not val:
         return fallback_url
     return f'https://t.me/{val}'
-OWNER_NAME = 'Raoi'
-OWNER_USERNAME = 'cv3zw'
-OWNER_BIO = 'Developer'
-OWNER_CONTACT_URL = 'https://t.me/cv3zw'
-OWNER_PHOTO_URL = os.path.join(BASE_DIR, 'developer_photo.jpg')
-
-def _download_developer_profile_photo():
-    """يحفظ صورة حساب المطور محلياً مرة واحدة لتسريع رسائل الترحيب."""
-    if os.path.exists(OWNER_PHOTO_URL) and os.path.getsize(OWNER_PHOTO_URL) > 0:
-        return
-    try:
-        photos = bot.get_user_profile_photos(1736915282, limit=1)
-        if not photos or not photos.photos or not photos.photos[0]:
-            logger.warning('DEVELOPER_PHOTO | لا توجد صورة متاحة عبر Telegram Bot API')
-            return
-        photo = photos.photos[0][-1]
-        file_info = bot.get_file(photo.file_id)
-        photo_bytes = bot.download_file(file_info.file_path)
-        if not photo_bytes:
-            return
-        temp_path = OWNER_PHOTO_URL + '.tmp'
-        with open(temp_path, 'wb') as photo_file:
-            photo_file.write(photo_bytes)
-        os.replace(temp_path, OWNER_PHOTO_URL)
-        logger.info('DEVELOPER_PHOTO | تم حفظ صورة المطور محلياً')
-    except Exception as exc:
-        logger.warning('DEVELOPER_PHOTO | تعذر حفظ صورة المطور: %s', _redact_sensitive(exc))
 GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY', '').strip()
 TELETHON_API_ID = int(os.environ.get('TELETHON_API_ID', '0') or 0)
 TELETHON_API_HASH = os.environ.get('TELETHON_API_HASH', '').strip()
@@ -177,8 +144,6 @@ if CHILD_CONFIG_FILE and os.path.exists(CHILD_CONFIG_FILE):
         print(f'🤖 شغّال كبوت فرعي مستقل — الهوية: {BOT_DISPLAY_NAME}')
     except Exception as _e:
         print(f'⚠️ فشل تحميل إعدادات البوت الفرعي: {_e}')
-DEVELOPER_USERNAME = 'cv3zw'
-DEVELOPER_URL = 'https://t.me/cv3zw'
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 try:
     BOT_USERNAME = bot.get_me().username
@@ -195,29 +160,9 @@ def _is_group_command_text(text):
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     return value.startswith('/') or any((value == x.strip() or value.startswith(x) for x in _ADMIN_COMMAND_PREFIXES))
 
-# عدّاد رسائل دائم لكل مستخدم؛ يُحدّث قبل تنفيذ أوامر البوت.
-@bot.message_handler(func=lambda m: bool(getattr(m, 'from_user', None)) and not getattr(m.from_user, 'is_bot', False),
-                     content_types=['text', 'audio', 'document', 'photo', 'sticker', 'video', 'video_note', 'voice', 'contact', 'location', 'venue', 'animation', 'dice', 'game', 'poll'])
-def _track_user_message_count(msg):
-    try:
-        uid = str(msg.from_user.id)
-        def _inc(data):
-            counts = data.setdefault('user_message_counts', {})
-            try:
-                counts[uid] = int(counts.get(uid, 0)) + 1
-            except (TypeError, ValueError):
-                counts[uid] = 1
-        update_admin_data(_inc)
-    except Exception as exc:
-        logger.warning('MESSAGE_COUNT | تعذر تحديث عداد الرسائل: %s', exc)
-    from telebot.handler_backends import ContinueHandling
-    return ContinueHandling()
-
 @bot.message_handler(func=lambda m: bool(m.text) and m.chat.type in ('group', 'supergroup') and _is_group_command_text(m.text), content_types=['text'])
 def _admin_gate_for_group_commands(msg):
     public_music = re.match('^/?(?:يوت|يوتيوب|شغل|تشغيل|فيديو|تشغيل_فيديو)(?:@[A-Za-z0-9_]+)?(?:\\s|$)', (msg.text or '').strip(), re.I)
-    public_profile = (msg.text or '').strip() in ('ا', 'ايدي', 'الايدي', 'معرفي', 'آيدي', 'ص', 'صورتي', 'كت', 'ف', 'ن', 'صص', 'رو', 'ع', 'تح', 'او', 'اسئله', 'فزوره', 'نرد', 'صراحه', 'روليت', 'عجله', 'تحدي', 'اكس او')
-    if public_music or public_profile:
         from telebot.handler_backends import ContinueHandling
         return ContinueHandling()
     if is_developer(msg.from_user.id) or is_chat_admin(msg.chat.id, msg.from_user.id):
@@ -638,8 +583,6 @@ def handle_admin_state_input(message):
         ident = state.get('identity', {})
         if message.text and message.text.strip() not in ('تخطي', 'skip', '/skip'):
             ident['buy_link'] = message.text.strip()
-        ADMIN_STATE[uid] = {'action': 'setup_assistant_phone', 'identity': ident}
-        reply_rich_text(message, f'\n{ce('check')} *تم\\!*\n\n{ce('num7')} *الخطوة 7 — رقم حساب المساعد* {ce('mail')}\n*ابعت رقم الهاتف بالصيغة الدولية، وبعدها ابعت كود تيليجرام داخل البوت.*\n', parse_mode='MarkdownV2')
         return
     if action == 'setup_api_id':
         ident = state.get('identity', {})
@@ -673,7 +616,6 @@ def handle_admin_state_input(message):
                 return
             ident['assistant_phone'] = cleaned
         ADMIN_STATE[uid] = {'action': 'setup_confirm', 'identity': ident}
-        summary = f'\n{ce('rocket')} *《 ملخّص تنصيب البوت الجديد 》*\n\n{ce('robot')} *البوت:* *@{esc(ident.get('bot_username', '—'))}*\n{ce('sparkles')} *الاسم:* *{esc(ident.get('name', '—'))}*\n{ce('music2')} *كارت الأغاني:* *{('مرفوعة ✅' if ident.get('card_photo') else 'بدون')}*\n{ce('person_add')} *صورة المطور:* *{('مرفوعة ✅' if ident.get('dev_photo') else 'بدون')}*\n{ce('robot')} *يوزر المطور:* *@{esc(ident.get('developer', '—'))}*\n{ce('globe2')} *القناة:* *{esc(ident.get('channel', 'بدون'))}*\n{ce('diamond')} *رابط الشراء:* *{esc(ident.get('buy_link', 'بدون'))}*\n{ce('mail')} *رقم المساعد:* *{esc(ident.get('assistant_phone', 'بدون'))}*\n\n{ce('question')} *هل تريد تشغيل وتنصيب البوت ده فعلاً الآن؟*\n'
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         mk2 = types.InlineKeyboardMarkup()
         mk2.row(types.InlineKeyboardButton(text='نعم، نصّب البوت', callback_data='setup_confirm_yes', style='success', icon_custom_emoji_id=CE['check']), types.InlineKeyboardButton(text='لا، إلغاء', callback_data='setup_confirm_no', style='danger', icon_custom_emoji_id=CE['redx']))
@@ -846,10 +788,7 @@ def pbtn(text, key, callback_data=None, url=None):
     """زرار أزرق (primary) بإيموجي مميزة."""
     return dbtn(text, key, callback_data=callback_data, url=url, style='primary')
 
-def gbtn(text, key, callback_data=None, url=None, style='success'):
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-    """يبني زرًا باللون المطلوب مع إيموجي مميزة."""
-    return dbtn(text, key, callback_data=callback_data, url=url, style=style)
 
 def rich_button_html(text, callback_data=None, url=None, copy_text=None, style=None, emoji_html=''):
     """Build a RichMessageButton with a catalog custom emoji and an allowed style."""
@@ -1846,26 +1785,6 @@ def is_chat_admin(chat_id, user_id):
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         return False
 
-def _guard_moderation_target(msg, target):
-    """يمنع أوامر الحظر والكتم والطرد على مالك المجموعة أو مشرفيها."""
-    try:
-        member = bot.get_chat_member(msg.chat.id, target.id)
-    except Exception as exc:
-        reply_rich_text(
-            msg,
-            f"{ce('warn')} تعذر التحقق من رتبة العضو؛ لم يتم تنفيذ الأمر.\\nالسبب: `{esc(str(exc))}`",
-            parse_mode='MarkdownV2'
-        )
-        return False
-    if member.status in ('administrator', 'creator'):
-        reply_rich_text(
-            msg,
-            f"{ce('shield')} لا يمكن تنفيذ هذا الأمر على مالك المجموعة أو أحد المشرفين.",
-            parse_mode='MarkdownV2'
-        )
-        return False
-    return True
-
 def is_developer(user_id):
     return user_id in DEVELOPER_IDS
 _EXPLICIT_KEYWORDS = ('porn', 'pornhub', 'xvideos', 'xnxx', 'xxx', 'nsfw', 'hentai', 'nude', 'naked', 'sex tape', 'sextape', 'سكس', 'بورن', 'اباحي', 'إباحي', 'اباحية', 'إباحية', 'جنس', 'عاري', 'عاريه', 'عارية', 'افلام سكس', 'أفلام سكس', 'مقاطع سكس', 'فيديو سكس', 'نيك', 'منيوك')
@@ -2135,63 +2054,9 @@ def start_rich_buttons_html():
 def send_welcome(message):
     if admin_block_check(message):
         return
-    if message.chat.type == 'private' and force_sub_wall(message):
-        return
-
-    # Keep the original wolf image, then restore the original private welcome text and rich buttons.
-    if WELCOME_IMAGE_URL:
         try:
-            bot.send_photo(message.chat.id, WELCOME_IMAGE_URL, reply_to_message_id=message.message_id)
-        except Exception as exc:
-            log_err('send_welcome_wolf_image', exc)
-
-    welcome_html = start_welcome_html() + start_rich_buttons_html()
-    sent = False
-    if ENABLE_RICH_MESSAGES:
-        sent = bool(send_rich_message(
-            message.chat.id,
-            welcome_html,
-            reply_to_message_id=message.message_id
-        ))
-
-    if not sent:
-        mk = types.InlineKeyboardMarkup(row_width=2)
-        if BUY_BOT_URL:
-            mk.row(gbtn('التنصيب', 'diamond_ok', url=BUY_BOT_URL))
-        mk.row(gbtn('أوامر الميوزك', 'music_note', callback_data='start_play'))
-        dev_buttons = []
-        if DEVELOPER_URL:
-            dev_buttons.append(gbtn('المطور', 'person_ok', url=DEVELOPER_URL))
-        if SOURCE_CHANNEL_URL:
-            dev_buttons.append(gbtn('قناة البوت', 'arrow_next', url=SOURCE_CHANNEL_URL))
-        if dev_buttons:
-            mk.row(*dev_buttons)
-        mk.row(gbtn('اضفني للمجموعة', 'airplane', url=f'https://t.me/{BOT_USERNAME}?startgroup=true'))
-        send_rich_text(
-            message.chat.id,
-            start_welcome_html(),
-            parse_mode='HTML',
-            reply_markup=mk,
-            reply_to_message_id=message.message_id
-        )
-
     if message.chat.type == 'private':
         send_main_reply_keyboard(message.chat.id)
-
-@bot.callback_query_handler(func=lambda call: call.data == 'owner_raoi')
-def callback_owner_raoi(call):
-    answer_callback_no_emoji(call.id, 'Raoi')
-
-WELCOME_REPLY_ACTIONS = {
-    'لتنصيب بوت مماثل': 'install',
-    'أوامر ميوزك': 'music',
-    'اوامر ميوزك': 'music',
-    'أوامر الحماية': 'protection',
-    'اوامر الحماية': 'protection',
-    'المطور': 'developer',
-    'قناة البوت': 'channel',
-    'add me to your groups': 'add_group',
-}
 
 def _welcome_reply_action(text):
     normalized = remove_emojis_text(str(text or ''))
@@ -2250,7 +2115,6 @@ def cmd_source(message):
     if BUY_BOT_URL:
         mk.row(gbtn('شراء بوت', 'diamond_ok', url=BUY_BOT_URL))
     if DEVELOPER_URL:
-        mk.row(gbtn('المطور', 'person_ok', url=DEVELOPER_URL, style='danger'))
     try:
         if WELCOME_IMAGE_URL:
             send_rich_media_photo(message.chat.id, _resolve_photo_source(WELCOME_IMAGE_URL), caption=txt, reply_markup=mk, parse_mode='MarkdownV2', reply_to_message_id=message.message_id)
@@ -3705,8 +3569,6 @@ def cmd_mute(msg):
     t = require_target(msg)
     if not t:
         return
-    if not _guard_moderation_target(msg, t):
-        return
     try:
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         bot.restrict_chat_member(msg.chat.id, t.id, can_send_messages=False)
@@ -3740,8 +3602,6 @@ def cmd_unmute(msg):
     t = require_target(msg)
     if not t:
         return
-    if not _guard_moderation_target(msg, t):
-        return
     try:
         bot.restrict_chat_member(msg.chat.id, t.id, can_send_messages=True, can_send_media_messages=True, can_send_other_messages=True, can_add_web_page_previews=True)
         _remove_group_record('muted_log', msg.chat.id, t.id)
@@ -3757,8 +3617,6 @@ def cmd_restrict(msg):
     t = require_target(msg)
     if not t:
         return
-    if not _guard_moderation_target(msg, t):
-        return
     try:
         bot.restrict_chat_member(msg.chat.id, t.id, can_send_messages=True, can_send_media_messages=False, can_send_other_messages=False, can_add_web_page_previews=False)
         reply_rich_text(msg, f'{ce('no_entry')} تم تقييد *{esc(t.first_name)}*\\.', parse_mode='MarkdownV2')
@@ -3771,8 +3629,6 @@ def cmd_ban(msg):
         return
     t = require_target(msg)
     if not t:
-        return
-    if not _guard_moderation_target(msg, t):
         return
     try:
         bot.ban_chat_member(msg.chat.id, t.id)
@@ -3860,8 +3716,6 @@ def cmd_kick(msg):
         return
     t = require_target(msg)
     if not t:
-        return
-    if not _guard_moderation_target(msg, t):
         return
     try:
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
@@ -4166,56 +4020,7 @@ def cmd_unlock_group(msg):
     except Exception as e:
         reply_rich_text(msg, f'{ce('warn')} تعذر: `{esc(str(e))}`', parse_mode='MarkdownV2')
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ا', 'ايدي', 'الايدي', 'معرفي', 'آيدي'))
 def cmd_id(msg):
-    target = msg.reply_to_message.from_user if msg.reply_to_message and msg.reply_to_message.from_user else msg.from_user
-    if not target:
-        return
-    username = getattr(target, 'username', None)
-    username_text = '@' + username if username else 'لا يوجد'
-    count_data = load_admin_data().get('user_message_counts', {})
-    try:
-        message_count = int(count_data.get(str(target.id), 0))
-    except (TypeError, ValueError, AttributeError):
-        message_count = 0
-    status = 'Owner' if is_developer(target.id) else 'عضو'
-    if is_group(msg) and not is_developer(target.id):
-        try:
-            member_status = bot.get_chat_member(msg.chat.id, target.id).status
-            status = {'creator': 'Owner', 'administrator': 'المشرف', 'member': 'عضو', 'restricted': 'مقيّد', 'left': 'غادر', 'kicked': 'محظور'}.get(member_status, status)
-        except Exception:
-            pass
-    # #game هو مرادف إضافي لعدد الرسائل حسب طلب المستخدم.
-    caption = (
-        f"˛ 𝗂𝖽. {target.id}\n"
-        f"˛ 𝗆𝗌𝗀𝗌. {message_count}\n"
-        f"˛ 𝗌𝗍𝖺𝗌𝗍. {esc(status)}\n"
-        f"˛ 𝗎𝗌𝖾𝗋. {esc(username_text)}\n"
-        f"˛ 𝗀𝖺𝗆𝖺. {message_count}"
-    )
-    try:
-        photos = bot.get_user_profile_photos(target.id, limit=1)
-        if photos and photos.total_count and photos.photos and photos.photos[0]:
-            bot.send_photo(msg.chat.id, photos.photos[0][-1].file_id, caption=caption, reply_to_message_id=msg.message_id)
-            return
-    except Exception as exc:
-        logger.warning('USER_PROFILE_PHOTO | تعذر جلب صورة المستخدم %s: %s', target.id, exc)
-    reply_rich_text(msg, caption, reply_to_message_id=msg.message_id)
-
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ص', 'صورتي'))
-def cmd_my_photo(msg):
-    target = msg.reply_to_message.from_user if msg.reply_to_message and msg.reply_to_message.from_user else msg.from_user
-    if not target:
-        return
-    try:
-        photos = bot.get_user_profile_photos(target.id, limit=1)
-        if photos and photos.total_count and photos.photos and photos.photos[0]:
-            bot.send_photo(msg.chat.id, photos.photos[0][-1].file_id, reply_to_message_id=msg.message_id)
-        else:
-            reply_rich_text(msg, 'ما عندك صورة حساب ظاهرة.')
-    except Exception as exc:
-        logger.warning('USER_PHOTO | تعذر جلب صورة المستخدم %s: %s', target.id, exc)
-        reply_rich_text(msg, 'تعذر جلب صورة الحساب حالياً.')
 
 @bot.message_handler(func=lambda m: m.text and m.text.strip() == 'المشرفين')
 def cmd_admins(msg):
@@ -7134,8 +6939,6 @@ def ensure_assistant_runtime():
         from telethon.sync import TelegramClient
         from telethon.sessions import StringSession
         from pytgcalls import PyTgCalls
-        if not TELETHON_API_ID or not TELETHON_API_HASH:
-            raise RuntimeError('بيانات Telegram API ناقصة: أضف API_ID و API_HASH من my.telegram.org ثم أعد تشغيل البوت.')
         _ASSISTANT_CLIENT = TelegramClient(StringSession(session_str), TELETHON_API_ID, TELETHON_API_HASH)
         await _ASSISTANT_CLIENT.connect()
         try:
@@ -7473,8 +7276,6 @@ def _run_on_login_loop(coro, timeout=30):
     return fut.result(timeout=timeout)
 
 def assistant_send_code(phone, timeout=25):
-    if not TELETHON_API_ID or not TELETHON_API_HASH:
-        raise RuntimeError('بيانات Telegram API ناقصة: أضف API_ID و API_HASH من my.telegram.org إلى إعدادات البوت الفرعي ثم أعد تشغيله.')
     from telethon import TelegramClient
     from telethon.sessions import StringSession
 
@@ -10745,13 +10546,6 @@ else:
     logger.warning('⚠️ مفيش ملف كوكيز (cookies.txt) جنب البوت — الفيديوهات المحمية ممكن تترفض')
 load_session_file_on_startup()
 apply_bot_identity_on_startup()
-# ثبّت هوية المطور المطلوبة حتى لا تستبدلها إعدادات قديمة محفوظة.
-DEVELOPER_USERNAME = 'cv3zw'
-DEVELOPER_URL = 'https://t.me/cv3zw'
-OWNER_NAME = 'Raoi'
-OWNER_USERNAME = 'cv3zw'
-OWNER_CONTACT_URL = 'https://t.me/cv3zw'
-threading.Thread(target=_download_developer_profile_photo, daemon=True, name='developer-photo-cache').start()
 load_group_replies_on_startup()
 load_group_ranks_on_startup()
 relaunch_saved_child_bots()
