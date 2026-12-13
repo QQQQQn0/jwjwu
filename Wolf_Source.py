@@ -4338,7 +4338,7 @@ def cmd_unlock_group(msg):
     except Exception as e:
         reply_rich_text(msg, f'{ce('warn')} تعذر: `{esc(str(e))}`', parse_mode='MarkdownV2')
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ايدي', 'الايدي', 'معرفي', 'ا', 'آيدي'))
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ايدي', 'الايدي', 'معرفي', 'آيدي'))
 def cmd_id(msg):
     target = msg.reply_to_message.from_user if msg.reply_to_message else msg.from_user
     first_name = (getattr(target, 'first_name', '') or '').strip()
@@ -4351,11 +4351,11 @@ def cmd_id(msg):
     username_text = '@' + username if username else 'بدون يوزر'
     caption = (
         f"{ce('info_box')} *معلومات الحساب*\\n"
-        f"{ce('id')} *الآيدي:* `{target.id}`\\n"
-        f"{ce('user')} *الاسم الكامل:* {esc(full_name)}\\n"
-        f"{ce('at')} *اليوزر:* {esc(username_text)}\\n"
+        f"🆔 *الآيدي:* `{target.id}`\\n"
+        f"👤 *الاسم الكامل:* {esc(full_name)}\\n"
+        f"🔗 *اليوزر:* {esc(username_text)}\\n"
         f"{ce('globe2')} *اللغة:* {esc(language)}\\n"
-        f"{ce('star')} *Telegram Premium:* {premium}\\n"
+        f"⭐ *Telegram Premium:* {premium}\\n"
         f"{ce('robot')} *حساب بوت:* {bot_flag}\\n"
         f"{ce('chat')} *آيدي المحادثة:* `{msg.chat.id}`"
     )
