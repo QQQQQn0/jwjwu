@@ -35,7 +35,7 @@ _ERROR_LOG_MAX = 20
 
 def log_cmd(msg, extra=''):
     user = f'{msg.from_user.first_name}({msg.from_user.id})' if msg.from_user else '?'
-    chat = f'{msg.chat.title or 'PM'}({msg.chat.id})'
+    chat = f"{msg.chat.title or 'PM'}({msg.chat.id})"
     text = _redact_sensitive((msg.text or '')[:80])
     logger.info(f'CMD | {user} | {chat} | {repr(text)} {extra}')
 
@@ -86,7 +86,7 @@ DEVELOPER_URL = 'https://t.me/j49_c'
 SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
 BUY_BOT_URL = 'https://t.me/j49_c'
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-WELCOME_IMAGE_URL = 'https://i.ibb.co/nMF2vcxW/IMG-20261205-040806-441.jpg'
+WELCOME_IMAGE_URL = 'https://plain-eeur-prod-public.komododecks.com/202612/13/p9WpINs21gBV3WiFqgns/image.png'
 BOT_DISPLAY_NAME = 'Wolf Source'
 DEVELOPER_PHOTO_URL = ''
 DEVELOPER_IDS = [1736915282]
@@ -1810,14 +1810,14 @@ def _guard_moderation_target(msg, target):
     except Exception as exc:
         reply_rich_text(
             msg,
-            f'{ce('warn')} تعذر التحقق من رتبة العضو؛ لم يتم تنفيذ الأمر.\nالسبب: `{esc(str(exc))}`',
+            f"{ce('warn')} تعذر التحقق من رتبة العضو؛ لم يتم تنفيذ الأمر.\\nالسبب: `{esc(str(exc))}`",
             parse_mode='MarkdownV2'
         )
         return False
     if member.status in ('administrator', 'creator'):
         reply_rich_text(
             msg,
-            f'{ce('shield')} لا يمكن تنفيذ هذا الأمر على مالك المجموعة أو أحد المشرفين.',
+            f"{ce('shield')} لا يمكن تنفيذ هذا الأمر على مالك المجموعة أو أحد المشرفين.",
             parse_mode='MarkdownV2'
         )
         return False
