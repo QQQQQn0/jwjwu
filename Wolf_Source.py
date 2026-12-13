@@ -9002,6 +9002,14 @@ def _tt_extract_info_inner(url, download, base_opts=None, timeout_budget=None):
             break
         opts = dict(base_opts or {})
         opts.setdefault('cookiefile', 'cookies.txt')
+        opts.setdefault('sleep_requests', 2)
+        opts.setdefault('max_sleep_interval', 5)
+        extractor_args = dict(opts.get('extractor_args') or {})
+        tiktok_args = dict(extractor_args.get('tiktok') or {})
+        tiktok_args.setdefault('app_info', '7312345678901234567')
+        tiktok_args.setdefault('device_id', '7312345678901234567')
+        extractor_args['tiktok'] = tiktok_args
+        opts['extractor_args'] = extractor_args
         headers = {**_tt_common_headers(), **(opts.get('http_headers') or {})}
         headers.setdefault('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
         opts['http_headers'] = headers
@@ -9009,7 +9017,9 @@ def _tt_extract_info_inner(url, download, base_opts=None, timeout_budget=None):
             opts.setdefault('cookiefile', TIKTOK_COOKIES_FILE)
         if host:
             extractor_args = dict(opts.get('extractor_args') or {})
-            extractor_args['tiktok'] = {'api_hostname': [host]}
+            tiktok_args = dict(extractor_args.get('tiktok') or {})
+            tiktok_args['api_hostname'] = [host]
+            extractor_args['tiktok'] = tiktok_args
             opts['extractor_args'] = extractor_args
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
