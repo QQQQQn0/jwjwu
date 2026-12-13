@@ -4147,10 +4147,10 @@ def cmd_id(msg):
             pass
     # #game هو مرادف إضافي لعدد الرسائل حسب طلب المستخدم.
     caption = (
-        f"˛ 𝗂𝖽. {target.id}\\n"
-        f"˛ 𝗆𝗌𝗀𝗌. {message_count}\\n"
-        f"˛ 𝗌𝗍𝖺𝗌𝗍. {esc(status)}\\n"
-        f"˛ 𝗎𝗌𝖾𝗋. {esc(username_text)}\\n"
+        f"˛ 𝗂𝖽. {target.id}\n"
+        f"˛ 𝗆𝗌𝗀𝗌. {message_count}\n"
+        f"˛ 𝗌𝗍𝖺𝗌𝗍. {esc(status)}\n"
+        f"˛ 𝗎𝗌𝖾𝗋. {esc(username_text)}\n"
         f"˛ 𝗀𝖺𝗆𝖺. {message_count}"
     )
     try:
@@ -5623,7 +5623,7 @@ _riddle_answers = {}
 _riddle_chats = {}
 _riddle_solved = {}
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('فزوره', 'فزورة'))
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('فزوره', 'فزورة', 'ف'))
 def cmd_riddle(msg):
     wait = reply_rich_text(msg, f'{ce('loading')} جاري التفكير\\.\\.\\.', parse_mode='MarkdownV2')
     q, a = fetch_google_riddle()
@@ -5703,7 +5703,7 @@ def handle_riddle_answer(msg):
     else:
         reply_rich_text(msg, f'{ce('cross')} *إجابة خاطئة\\!*\n{ce('bulb')} الإجابة هي: _{esc(answer)}_', parse_mode='MarkdownV2')
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('اسئله', 'اسئلة'))
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('اسئله', 'اسئلة', 'كت'))
 def cmd_random_question(msg):
     wait = reply_rich_text(msg, f'{ce('loading')} جاري التفكير\\.\\.\\.', parse_mode='MarkdownV2')
     q = fetch_google_question()
