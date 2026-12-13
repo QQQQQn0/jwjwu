@@ -8274,9 +8274,10 @@ def _do_play_song_search(msg):
         return
     mk = types.InlineKeyboardMarkup(row_width=1)
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
+    owner_id = 0 if msg.chat.type == 'channel' else requester.id
     for idx, (title, vid) in enumerate(results, start=1):
         short = title[:38] + '…' if len(title) > 38 else title
-        mk.add(dbtn(f'{idx} ‹ {short} ›', 'music2', callback_data=f'playsel|{vid}|{requester.id if msg.chat.type != 'channel' else 0}'))
+        mk.add(dbtn(f'{idx} ‹ {short} ›', 'music2', callback_data=f'playsel|{vid}|{owner_id}'))
     reply_rich_text(msg, f'{SEP}\n{ce('music')} *اختر الأغنية للتشغيل في الكول:*\n{SEP}', reply_markup=mk, parse_mode='MarkdownV2')
 
 @bot.callback_query_handler(func=lambda c: c.data.startswith('playsel|'))
@@ -8321,9 +8322,11 @@ def _play_song_from_url(chat_id, video_url, requested_by, reply_to_message_id=No
         vid = _extract_video_id(video_url)
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         d = load_admin_data()
-        if not d.get('assistant_session'):
+        assistant_slot = 'channel' if _is_channel_chat(chat_id) else 'group'
+        required_session = d.get('assistant2_session') if assistant_slot == 'channel' else d.get('assistant_session')
+        if not required_session:
             try:
-                edit_rich_text('الحساب المساعد غير مفعّل! فعّله من /admin أولاً عشان يشغّل في الكول.', chat_id, wait.message_id)
+                edit_rich_text('الحساب المساعد الخاص بهذا النوع من المحادثات غير مفعّل! فعّله من /admin أولاً.', chat_id, wait.message_id)
             except Exception:
                 pass
             return
