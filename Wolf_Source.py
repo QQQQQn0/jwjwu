@@ -7075,12 +7075,16 @@ def _assistant_loop_worker():
     asyncio.set_event_loop(_ASSISTANT_LOOP)
     _ASSISTANT_LOOP.run_forever()
 
-def reset_assistant_runtime():
+def reset_assistant_runtime(slot='group'):
     """يقفل اتصال الحساب المساعد الحالي (لو شغال) عشان يرجع يتصل من جديد بالجلسة المحدّثة
     في admin_data.json — يُستخدم بعد استعادة جلسة من ملف أو مسحها."""
-    global _ASSISTANT_CLIENT, _ASSISTANT_CALLS
-    _ASSISTANT_READY.clear()
-    client = _ASSISTANT_CLIENT
+    global _ASSISTANT_CLIENT, _ASSISTANT_CALLS, _ASSISTANT2_CLIENT, _ASSISTANT2_CALLS
+    if slot == 'channel':
+        _ASSISTANT2_READY.clear()
+        client = _ASSISTANT2_CLIENT
+    else:
+        _ASSISTANT_READY.clear()
+        client = _ASSISTANT_CLIENT
     if client is not None and _ASSISTANT_LOOP is not None:
 
         async def _stop():
@@ -7093,49 +7097,61 @@ def reset_assistant_runtime():
             asyncio.run_coroutine_threadsafe(_stop(), _ASSISTANT_LOOP).result(timeout=10)
         except Exception:
             pass
-    _ASSISTANT_CLIENT = None
-    _ASSISTANT_CALLS = None
+    if slot == 'channel':
+        _ASSISTANT2_CLIENT = None
+        _ASSISTANT2_CALLS = None
+    else:
+        _ASSISTANT_CLIENT = None
+        _ASSISTANT_CALLS = None
 
-def ensure_assistant_runtime():
+def ensure_assistant_runtime(slot='group'):
     """يشغّل اللوب لو لسه مش شغال، ويسجّل دخول الحساب المساعد + PyTgCalls."""
-    global _ASSISTANT_THREAD, _ASSISTANT_CLIENT, _ASSISTANT_CALLS
+    global _ASSISTANT_THREAD, _ASSISTANT_CLIENT, _ASSISTANT_CALLS, _ASSISTANT2_CLIENT, _ASSISTANT2_CALLS, _ASSISTANT2_USER_ID
     if _ASSISTANT_THREAD is None:
         _ASSISTANT_THREAD = threading.Thread(target=_assistant_loop_worker, daemon=True)
         _ASSISTANT_THREAD.start()
         time.sleep(0.3)
-    if _ASSISTANT_READY.is_set():
+    ready = _ASSISTANT2_READY if slot == 'channel' else _ASSISTANT_READY
+    if ready.is_set():
         return True
     d = load_admin_data()
-    session_str = d.get('assistant_session')
+    session_str = d.get('assistant2_session') if slot == 'channel' else d.get('assistant_session')
     if not session_str:
         return False
 
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     async def _start():
-        global _ASSISTANT_CLIENT, _ASSISTANT_CALLS, _ASSISTANT_USER_ID
+        global _ASSISTANT_CLIENT, _ASSISTANT_CALLS, _ASSISTANT_USER_ID, _ASSISTANT2_CLIENT, _ASSISTANT2_CALLS, _ASSISTANT2_USER_ID
         from telethon.sync import TelegramClient
         from telethon.sessions import StringSession
         from pytgcalls import PyTgCalls
-        _ASSISTANT_CLIENT = TelegramClient(StringSession(session_str), TELETHON_API_ID, TELETHON_API_HASH)
-        await _ASSISTANT_CLIENT.connect()
+        client = TelegramClient(StringSession(session_str), TELETHON_API_ID, TELETHON_API_HASH)
+        await client.connect()
         try:
-            me = await _ASSISTANT_CLIENT.get_me()
-            _ASSISTANT_USER_ID = me.id
+            me = await client.get_me()
+            if slot == 'channel':
+                _ASSISTANT2_USER_ID = me.id
+            else:
+                _ASSISTANT_USER_ID = me.id
         except Exception as ge:
-            log_err('assistant_get_me', ge)
-        _ASSISTANT_CALLS = PyTgCalls(_ASSISTANT_CLIENT)
+            log_err('assistant_get_me_' + slot, ge)
+        calls = PyTgCalls(client)
         try:
             from pytgcalls.types.stream import StreamEnded
 
-            @_ASSISTANT_CALLS.on_update()
+            @calls.on_update()
             async def _assistant_on_update(_client, update):
                 if isinstance(update, StreamEnded):
-                    await _on_assistant_stream_end(update.chat_id)
+                    await _on_assistant_stream_end(update.chat_id, slot)
         except Exception as _reg_e:
-            # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-            log_err('assistant_register_stream_end', _reg_e)
-        await _ASSISTANT_CALLS.start()
-        _ASSISTANT_READY.set()
+            log_err('assistant_register_stream_end_' + slot, _reg_e)
+        await calls.start()
+        if slot == 'channel':
+            _ASSISTANT2_CLIENT, _ASSISTANT2_CALLS = client, calls
+            _ASSISTANT2_READY.set()
+        else:
+            _ASSISTANT_CLIENT, _ASSISTANT_CALLS = client, calls
+            _ASSISTANT_READY.set()
     fut = asyncio.run_coroutine_threadsafe(_start(), _ASSISTANT_LOOP)
     try:
         fut.result(timeout=30)
@@ -7144,7 +7160,7 @@ def ensure_assistant_runtime():
         log_err('ensure_assistant_runtime', e)
         return False
 
-def _run_on_assistant(coro, timeout=60):
+def _run_on_assistant(coro, timeout=60, slot='group'):
     fut = asyncio.run_coroutine_threadsafe(coro, _ASSISTANT_LOOP)
     return fut.result(timeout=timeout)
 _BAN_ERROR_HINTS = ('banned', 'restricted', 'kicked', 'not a participant', 'chat_admin_required', 'channel_private', 'user_banned', 'usernotparticipant', 'forbidden')
@@ -7169,22 +7185,23 @@ def _try_auto_unban_assistant(chat_id) -> bool:
         log_err('_try_auto_unban_assistant', ue)
         return False
 
-def _ensure_assistant_in_group(chat_id):
+def _ensure_assistant_in_group(chat_id, slot='group'):
     """لو الحساب المساعد لسه مش عضو في الجروب، يحاول يخش تلقائيًا برابط
     دعوة يستخرجه البوت الرئيسي، وبعدين البوت يرقّيه أدمن (بصلاحيات إدارة
     الكولات فقط) لو البوت نفسه عنده صلاحية الترقية أصلًا — أي فشل هنا
     بيتسجل في اللوج بس ومايوقفش محاولة التشغيل."""
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-    global _ASSISTANT_USER_ID
+    client = _ASSISTANT2_CLIENT if slot == 'channel' else _ASSISTANT_CLIENT
+    user_id = _ASSISTANT2_USER_ID if slot == 'channel' else _ASSISTANT_USER_ID
     try:
-        if not _ASSISTANT_USER_ID:
-            _ASSISTANT_USER_ID = _run_on_assistant(_ASSISTANT_CLIENT.get_me()).id
+        if not user_id:
+            user_id = _run_on_assistant(client.get_me(), slot=slot).id
     except Exception as e:
         log_err('_ensure_assistant_in_group_get_me', e)
         return
     already_in = False
     try:
-        already_in = bot.get_chat_member(chat_id, _ASSISTANT_USER_ID).status not in ('left', 'kicked')
+        already_in = bot.get_chat_member(chat_id, user_id).status not in ('left', 'kicked')
     except Exception:
         already_in = False
     if not already_in:
@@ -7199,13 +7216,13 @@ def _ensure_assistant_in_group(chat_id):
             async def _join():
                 from telethon.tl.functions.messages import ImportChatInviteRequest
                 invite_hash = link.rstrip('/').split('/')[-1].lstrip('+')
-                await _ASSISTANT_CLIENT(ImportChatInviteRequest(invite_hash))
+                await client(ImportChatInviteRequest(invite_hash))
             try:
                 _run_on_assistant(_join())
             except Exception as e:
                 log_err('_ensure_assistant_in_group_join', e)
     try:
-        bot.promote_chat_member(chat_id, _ASSISTANT_USER_ID, can_manage_video_chats=True, can_invite_users=True)
+        bot.promote_chat_member(chat_id, user_id, can_manage_video_chats=True, can_invite_users=True)
     except Exception as e:
         log_err('_ensure_assistant_in_group_promote', e)
 
@@ -7268,10 +7285,11 @@ def assistant_play(chat_id, file_path, title='أغنية', thumbnail_url=None, c
     لأي سبب بيكمل تشغيل الصوت عادي زي ما كان.
     لو الحساب المساعد محظور/مقيّد في الجروب، بيحاول يفك حظر نفسه تلقائيًا
     عن طريق صلاحيات البوت الرئيسي ثم يعيد المحاولة مرة واحدة."""
-    if not ensure_assistant_runtime():
-        raise RuntimeError('الحساب المساعد غير مفعّل')
+    slot = 'channel' if _is_channel_chat(chat_id) else 'group'
+    if not ensure_assistant_runtime(slot):
+        raise RuntimeError('حساب المساعد غير مسجل لهذا النوع من المحادثات')
     try:
-        _ensure_assistant_in_group(chat_id)
+        _ensure_assistant_in_group(chat_id, slot)
     except Exception as e:
         log_err('assistant_play_ensure_in_group', e)
     stream_path = file_path
@@ -7282,8 +7300,9 @@ def assistant_play(chat_id, file_path, title='أغنية', thumbnail_url=None, c
             stream_path = bg_path
     from pytgcalls.types import MediaStream
 
+    calls = _ASSISTANT2_CALLS if slot == 'channel' else _ASSISTANT_CALLS
     async def _play():
-        await _ASSISTANT_CALLS.play(chat_id, MediaStream(stream_path))
+        await calls.play(chat_id, MediaStream(stream_path))
     play_lock = _PLAY_LOCKS.setdefault(chat_id, threading.Lock())
     with play_lock:
         last_error = None
@@ -7320,10 +7339,11 @@ def assistant_play(chat_id, file_path, title='أغنية', thumbnail_url=None, c
         'file': stream_path,
         'cleanup_files': cleanup_files,
         'paused': False,
+        'assistant_slot': slot,
         'generation': random.randint(1, 2000000000)
     }
 
-async def _on_assistant_stream_end(chat_id):
+async def _on_assistant_stream_end(chat_id, slot='group'):
     """لما الأغنية تخلص لوحدها (وصلت آخرها من غير أمر إيقاف يدوي):
     نمسح مينيو 'جاري التشغيل' ونخرج الحساب المساعد من الكول تلقائيًا."""
     info = _NOW_PLAYING.pop(chat_id, None)
@@ -7342,7 +7362,8 @@ async def _on_assistant_stream_end(chat_id):
             log_err('_on_assistant_stream_end_delete_photo', e)
     leave_succeeded = False
     try:
-        await _ASSISTANT_CALLS.leave_call(chat_id)
+        calls = _ASSISTANT2_CALLS if slot == 'channel' else _ASSISTANT_CALLS
+        await calls.leave_call(chat_id)
         leave_succeeded = True
     except Exception as e:
         log_err('_on_assistant_stream_end_leave', e)
