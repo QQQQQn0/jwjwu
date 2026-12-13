@@ -680,6 +680,30 @@ def handle_admin_state_input(message):
     if action == 'setup_confirm':
         reply_rich_text(message, f'{ce('bulb')} *استخدم الأزرار فوق للتأكيد أو الإلغاء، أو ابعت* /admin *تاني لو الأزرار اتمسحت\\.*', parse_mode='MarkdownV2')
         return
+    if action == 'assistant_session_string':
+        if not message.text:
+            return
+        session_str = message.text.strip()
+        if len(session_str) < 80:
+            reply_rich_text(message, f'{ce('warn')} *كود الجلسة قصير أو غير صالح. ابعت String Session كاملة كنص.*', parse_mode='MarkdownV2')
+            return
+        try:
+            session_str, phone = assistant_validate_session(session_str)
+            d = load_admin_data()
+            d['assistant_session'] = session_str
+            d['assistant_phone'] = phone
+            save_admin_data(d)
+            save_session_file(session_str, phone)
+            reset_assistant_runtime()
+            reply_rich_text(message, f'{ce('check')} *تم تفعيل الجلسة بنجاح! الحساب المساعد جاهز لتشغيل الأغاني بالكول.*', parse_mode='MarkdownV2')
+            ADMIN_STATE.pop(uid, None)
+        except Exception as e:
+            log_err('assistant_session_string', e)
+            reply_rich_text(message, f'{ce('ban_on')} *الجلسة غير صالحة أو منتهية:* `{esc(str(e))}`', parse_mode='MarkdownV2')
+        return
+    if action == 'assistant_qr_pending':
+        reply_rich_text(message, f'{ce('loading')} *انتظر مسح الباركود وإكمال تسجيل الدخول.*', parse_mode='MarkdownV2')
+        return
     if action == 'assistant_phone':
         if not message.text:
             return
@@ -736,7 +760,6 @@ def handle_admin_state_input(message):
             save_session_file(session_str, st['phone'])
             # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
             reply_rich_text(message, f'\n{ce('check')} *تم تسجيل الدخول بنجاح\\!* {ce('robot')}\n\n{ce('bolt')} *الحساب المساعد جاهز لتشغيل الأغاني في الكول*\n{ce('music')} *اكتب:* `شغل اسم الأغنية` *في أي جروب*\n{ce('history')} *تم حفظ* `session_data.json` *— هيوصلك دلوقتي كملف تقدر تبعته تاني لاستخدام نفس الجلسة فورًا*\n', parse_mode='MarkdownV2')
-            send_session_file_to_chat(message.chat.id)
             ADMIN_STATE.pop(uid, None)
         except NeedsTwoFA:
             ADMIN_STATE[uid] = {**st, 'action': 'assistant_2fa'}
@@ -6892,16 +6915,30 @@ def handle_admin_panel(call):
             status_line = f'{ce('check')} *الحالة:* *متصل بنجاح* ✨\n{ce('mail')} *الرقم:* `{phone_str}`'
         else:
             status_line = f'{ce('ban_on')} *الحالة:* *غير متصل — يرجى تسجيل الدخول*'
-        txt = f'\n{ce('robot')} *《 حساب المساعد — Voice Chat 》*\n\n{status_line}\n\n{ce('mail')} *ابعت رقم الهاتف بالصيغة الدولية لتسجيل الدخول:*\n`\\+201234567890`\n{ce('bulb')} *الحساب ده هيدخل الكول ويشغّل الأغاني*\n'
+        txt = f'\n{ce('robot')} *《 حساب المساعد — Voice Chat 》*\n\n{status_line}\n\n{ce('bulb')} *اختار طريقة تسجيل الحساب المساعد:*\n{ce('mail')} *رقم الهاتف وكود التحقق*\n{ce('history')} *باركود QR*\n{ce('lock2')} *كود الجلسة كنص مباشر*\n\n{ce('music')} *الحساب ده هيدخل الكول ويشغّل الأغاني*\n'
         mk2 = types.InlineKeyboardMarkup(row_width=1)
-        mk2.row(gbtn('استعادة جلسة من ملف', 'history', callback_data='adm_restore_session'))
+        mk2.row(types.InlineKeyboardButton(text='تسجيل بالرقم والكود', callback_data='adm_assistant_phone'))
+        mk2.row(types.InlineKeyboardButton(text='تسجيل بالباركود QR', callback_data='adm_assistant_qr'))
+        mk2.row(types.InlineKeyboardButton(text='إدخال كود الجلسة', callback_data='adm_assistant_string'))
         mk2.row(dbtn('رجوع', 'redx', callback_data='adm_back', style='success'))
-        ADMIN_STATE[uid] = {'action': 'assistant_phone'}
         safe_edit(cid, mid, txt, mk2)
         return
+    if d == 'adm_assistant_phone':
+        ADMIN_STATE[uid] = {'action': 'assistant_phone'}
+        safe_edit(cid, mid, f'\n{ce('mail')} *ابعت رقم الهاتف بالصيغة الدولية:*\n`+201234567890`\n', back_btn('adm_assistant'))
+        return
+    if d == 'adm_assistant_qr':
+        ADMIN_STATE[uid] = {'action': 'assistant_qr_pending'}
+        safe_edit(cid, mid, f'\n{ce('history')} *جاري تجهيز باركود تسجيل الدخول...*\n{ce('bulb')} *امسح الباركود من تيليجرام ← الإعدادات ← الأجهزة ← ربط جهاز مكتبي.*\n', back_btn('adm_assistant'))
+        threading.Thread(target=_assistant_qr_login_worker, args=(uid, cid), daemon=True).start()
+        return
+    if d == 'adm_assistant_string':
+        ADMIN_STATE[uid] = {'action': 'assistant_session_string'}
+        safe_edit(cid, mid, f'\n{ce('lock2')} *ابعت كود الجلسة (String Session) كنص هنا.*\n{ce('warn')} *لا تشارك الجلسة مع أي شخص؛ فهي تتيح الدخول لحسابك.*\n', back_btn('adm_assistant'))
+        return
     if d == 'adm_restore_session':
-        ADMIN_STATE[uid] = {'action': 'restore_session'}
-        safe_edit(cid, mid, f'\n{ce('history')} *《 استعادة جلسة المساعد من ملف 》*\n\n{ce('tape')} *ابعت ملف* `session_data.json` *اللي اتبعتلك قبل كده*\n{ce('bolt')} *هيتفعّل فورًا من غير ما تسجّل دخول تاني*\n', back_btn())
+        ADMIN_STATE[uid] = {'action': 'assistant_session_string'}
+        safe_edit(cid, mid, f'\n{ce('lock2')} *ابعت كود الجلسة كنص مباشرةً بدل إرسال ملف.*\n', back_btn('adm_assistant'))
         return
     if d == 'adm_youtube_cookies':
         ADMIN_STATE[uid] = {'action': 'youtube_cookies'}
@@ -7399,6 +7436,68 @@ def _run_on_login_loop(coro, timeout=30):
     _ensure_login_loop()
     fut = asyncio.run_coroutine_threadsafe(coro, _LOGIN_LOOP)
     return fut.result(timeout=timeout)
+
+def assistant_validate_session(session_str, timeout=35):
+    from telethon import TelegramClient
+    from telethon.sessions import StringSession
+    async def _do():
+        client = TelegramClient(StringSession(session_str), TELETHON_API_ID, TELETHON_API_HASH)
+        await client.connect()
+        try:
+            me = await client.get_me()
+            if not me:
+                raise ValueError('الجلسة لم تُعرّف حساب تيليجرام')
+            return client.session.save(), (getattr(me, 'phone', '') or '')
+        finally:
+            await client.disconnect()
+    return _run_on_login_loop(_do(), timeout=timeout)
+
+def _assistant_qr_login_worker(uid, chat_id):
+    client = None
+    try:
+        async def _create():
+            from telethon import TelegramClient
+            from telethon.sessions import StringSession
+            c = TelegramClient(StringSession(), TELETHON_API_ID, TELETHON_API_HASH)
+            await c.connect()
+            return c, await c.qr_login()
+        client, qr = _run_on_login_loop(_create(), timeout=30)
+        try:
+            import qrcode
+        except ImportError:
+            _ensure_pkg('qrcode[pil]', 'qrcode')
+            import qrcode
+        img = qrcode.make(qr.url)
+        bio = io.BytesIO()
+        bio.name = 'telegram_qr.png'
+        img.save(bio, format='PNG')
+        bio.seek(0)
+        send_rich_media_photo(chat_id, bio, caption=f'{ce('history')} *امسح الباركود من تيليجرام: الإعدادات ← الأجهزة ← ربط جهاز مكتبي.*', parse_mode='MarkdownV2')
+        async def _wait():
+            await qr.wait(timeout=180)
+            return client.session.save()
+        session_str = _run_on_login_loop(_wait(), timeout=190)
+        d = load_admin_data()
+        d['assistant_session'] = session_str
+        phone = ''
+        d['assistant_phone'] = phone
+        save_admin_data(d)
+        save_session_file(session_str, phone)
+        reset_assistant_runtime()
+        send_rich_text(chat_id, f'{ce('check')} *تم تسجيل الدخول بالباركود بنجاح! الحساب المساعد جاهز.*', parse_mode='MarkdownV2')
+        ADMIN_STATE.pop(uid, None)
+    except Exception as e:
+        log_err('assistant_qr_login', e)
+        try:
+            send_rich_text(chat_id, f'{ce('ban_on')} *فشل تسجيل QR:* `{esc(str(e))}`', parse_mode='MarkdownV2')
+        except Exception:
+            pass
+        ADMIN_STATE.pop(uid, None)
+        if client is not None:
+            try:
+                _run_on_login_loop(client.disconnect(), timeout=10)
+            except Exception:
+                pass
 
 def assistant_send_code(phone, timeout=25):
     from telethon import TelegramClient
