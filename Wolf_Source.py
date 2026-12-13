@@ -8999,6 +8999,7 @@ def _tt_extract_info_inner(url, download, base_opts=None, timeout_budget=None):
         if timeout_budget is not None and time.time() - start >= timeout_budget:
             break
         opts = dict(base_opts or {})
+        opts.setdefault('cookiefile', 'cookies.txt')
         opts['http_headers'] = {**_tt_common_headers(), **(opts.get('http_headers') or {})}
         if TIKTOK_COOKIES_FILE and os.path.exists(TIKTOK_COOKIES_FILE) and _cookie_file_valid(TIKTOK_COOKIES_FILE):
             opts.setdefault('cookiefile', TIKTOK_COOKIES_FILE)
