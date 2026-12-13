@@ -83,7 +83,7 @@ if not TELEGRAM_TOKEN:
 OFFICIAL_BOT_USERNAME = 'X3mhai'
 DEVELOPER_USERNAME = 'j49_c'
 DEVELOPER_URL = 'https://t.me/j49_c'
-SOURCE_CHANNEL_URL = 'https://t.me/bshshshkk'
+SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
 BUY_BOT_URL = 'https://t.me/j49_c'
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
 WELCOME_IMAGE_URL = 'https://i.ibb.co/nMF2vcxW/IMG-20261205-040806-441.jpg'
