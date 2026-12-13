@@ -121,7 +121,7 @@ OWNER_NAME = 'Raoi'
 OWNER_USERNAME = 'cv3zw'
 OWNER_BIO = 'Developer'
 OWNER_CONTACT_URL = 'https://t.me/cv3zw'
-OWNER_PHOTO_URL = os.path.join(BASE_DIR, 'owner_photo.jpg')
+OWNER_PHOTO_URL = os.path.join(BASE_DIR, 'developer_photo.jpg')
 
 def _download_developer_profile_photo():
     """يحفظ صورة حساب المطور محلياً مرة واحدة لتسريع رسائل الترحيب."""
