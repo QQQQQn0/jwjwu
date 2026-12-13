@@ -331,7 +331,7 @@ def handle_admin_state_input(message):
                 if getattr(bot_member, 'status', '') not in ('administrator', 'creator'):
                     raise RuntimeError('البوت ليس مشرفًا في القناة')
             except Exception as e:
-                reply_rich_text(message, f'{ce('warn')} *ما كدرت أضيف القناة للاشتراك الإجباري\.*\n{ce('bulb')} أضف البوت مشرفًا بالقناة، وتأكد أن اليوزر أو الآيدي صحيح، وبعدها أعد الإضافة\.', parse_mode='MarkdownV2')
+                reply_rich_text(message, f'{ce('warn')} *ما كدرت أضيف القناة للاشتراك الإجباري\\.*\n{ce('bulb')} أضف البوت مشرفًا بالقناة، وتأكد أن اليوزر أو الآيدي صحيح، وبعدها أعد الإضافة\\.', parse_mode='MarkdownV2')
                 log_err('force_sub_add_channel', e)
                 ADMIN_STATE.pop(uid, None)
                 return
