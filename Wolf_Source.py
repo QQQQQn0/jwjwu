@@ -4117,11 +4117,11 @@ def cmd_id(msg):
             pass
     # #game مرادف إضافي لعدد الرسائل حسب طلب المستخدم.
     caption = (
-        f"˛ 𝗂𝖽. {target.id}\\n"
-        f"˛ 𝗆𝗌𝗀𝗌. {message_count}\\n"
-        f"˛ 𝗌𝗍𝖺𝗌𝗍. {esc(status)}\\n"
-        f"˛ 𝗎𝗌𝖾𝗋. {esc(username_text)}\\n"
-        f"˛ 𝗀𝖺𝗆𝖺. {message_count}"
+        f"🆔 الآيدي: {target.id}\n"
+        f"💬 الرسائل: {message_count}\n"
+        f"👤 الحالة: {esc(status)}\n"
+        f"🔗 اليوزر: {esc(username_text)}\n"
+        f"🎮 الألعاب: {message_count}"
     )
     try:
         photos = bot.get_user_profile_photos(target.id, limit=1)
