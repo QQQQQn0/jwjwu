@@ -787,8 +787,11 @@ def handle_admin_state_input(message):
             if not is_channel_slot:
                 save_session_file(session_str, st['phone'])
             reset_assistant_runtime('channel' if is_channel_slot else 'group')
-            reply_rich_text(message, f'\n{ce('check')} *تم تسجيل الدخول بنجاح\\!* {ce('robot')}\n\n{ce('bolt')} *الحساب المساعد جاهز لتشغيل الأغاني في الكول*\n{ce('music')} *اكتب:* `شغل اسم الأغنية` *في أي جروب*\n{ce('history')} *تم حفظ* `session_data.json` *— هيوصلك دلوقتي كملف تقدر تبعته تاني لاستخدام نفس الجلسة فورًا*\n', parse_mode='MarkdownV2')
-            send_session_file_to_chat(message.chat.id)
+            if is_channel_slot:
+                reply_rich_text(message, f'\\n{ce('check')} *تم تسجيل المساعد الثاني للقنوات بنجاح وحفظ جلسته بشكل مستقل.*\\n', parse_mode='MarkdownV2')
+            else:
+                reply_rich_text(message, f'\\n{ce('check')} *تم تسجيل المساعد الأول للكروبات بنجاح.*\\n', parse_mode='MarkdownV2')
+                send_session_file_to_chat(message.chat.id)
         except Exception as e:
             reply_rich_text(message, f'\n{ce('ban_on')} *كلمة السر غلطة\\!*\n\n{ce('warn')} *السبب:* `{esc(str(e))}`\n', parse_mode='MarkdownV2')
         ADMIN_STATE.pop(uid, None)
