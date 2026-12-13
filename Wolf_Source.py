@@ -322,6 +322,21 @@ def handle_admin_state_input(message):
                 host = raw
             btn['title'] = host
         btn['style'] = 'success'
+        # لا نضيف قناة اشتراك إلا بعد التأكد أن البوت نفسه مشرف فيها؛
+        # وإلا ستفشل getChatMember لكل المستخدمين وتظهر لهم رسالة اشتراك متكررة.
+        if btn.get('username') or btn.get('chat_id'):
+            target = btn.get('username') or btn.get('chat_id')
+            if isinstance(target, str) and target.startswith('@'):
+                target = target[1:]
+            try:
+                bot_member = bot.get_chat_member(target, bot.get_me().id)
+                if getattr(bot_member, 'status', '') not in ('administrator', 'creator'):
+                    raise RuntimeError('البوت ليس مشرفًا في القناة')
+            except Exception as e:
+                reply_rich_text(message, f'{ce('warn')} *ما كدرت أضيف القناة للاشتراك الإجباري\.*\n{ce('bulb')} أضف البوت مشرفًا بالقناة، وتأكد أن اليوزر أو الآيدي صحيح، وبعدها أعد الإضافة\.', parse_mode='MarkdownV2')
+                log_err('force_sub_add_channel', e)
+                ADMIN_STATE.pop(uid, None)
+                return
         d = load_admin_data()
         if btn.get('username') and any((c.get('username') == btn['username'] for c in d['force_channels'])):
             reply_rich_text(message, f'{ce('warn')} *القناة ده موجودة فعلاً\\.*', parse_mode='MarkdownV2')
