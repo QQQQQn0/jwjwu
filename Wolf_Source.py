@@ -2806,205 +2806,6 @@ def _ytdlp_cookies_args():
     if _cookies_file and os.path.exists(_cookies_file) and _cookie_file_valid(_cookies_file):
         return ['--cookies', _cookies_file]
     return []
-PROXY_URL_ENV = os.environ.get('PROXY_URL', '').strip()
-PROXY_ENABLED = bool(PROXY_URL_ENV)
-PROXY_FILE = os.environ.get('PROXY_FILE', os.path.join(BASE_DIR, 'proxies.txt'))
-PROXY_CACHE_FILE = os.path.join(BASE_DIR, 'proxies_cache.json')
-PROXY_FORCE = PROXY_ENABLED and os.environ.get('YTDLP_FORCE_PROXY', '').strip() in ('1', 'true', 'yes')
-_PROXY_SOURCES = ['https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt', 'https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt', 'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt', 'https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/https.txt', 'https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000&country=all&ssl=all&anonymity=all']
-
-class _ProxyManager:
-    TEST_URL = 'https://www.youtube.com/robots.txt'
-    TARGET_GOOD = 15
-    MAX_CANDIDATES = 500
-    WORKERS = 80
-    POOL_TTL = 20 * 60
-
-    def __init__(self):
-        # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-        self.lock = threading.Lock()
-        self.pool = {}
-        self.banned = {}
-        self.updated = 0.0
-        self.refreshing = False
-        self.ready = threading.Event()
-        self.direct_blocked_until = 0.0
-        self._load_cache()
-        for u in self._user_proxies():
-            self.pool[u] = {'lat': 0.0, 'fails': 0, 'ok': 0, 'user': True}
-            self.ready.set()
-
-    def _user_proxies(self):
-        out = []
-        if PROXY_URL_ENV:
-            out += [x.strip() for x in PROXY_URL_ENV.split(',') if x.strip()]
-        try:
-            if os.path.exists(PROXY_FILE):
-                with open(PROXY_FILE, encoding='utf-8', errors='ignore') as fh:
-                    for line in fh:
-                        # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-                        line = line.strip()
-                        if line and (not line.startswith('#')):
-                            out.append(line)
-        except OSError:
-            pass
-        norm = []
-        for u in out:
-            if '://' not in u:
-                u = 'http://' + u
-            norm.append(u)
-        return norm
-
-    def _load_cache(self):
-        try:
-            if time.time() - os.path.getmtime(PROXY_CACHE_FILE) < self.POOL_TTL:
-                data = json.load(open(PROXY_CACHE_FILE, encoding='utf-8'))
-                for u, lat in data.items():
-                    self.pool[u] = {'lat': float(lat), 'fails': 0, 'ok': 0}
-                if self.pool:
-                    self.updated = os.path.getmtime(PROXY_CACHE_FILE)
-                    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-                    self.ready.set()
-        except Exception:
-            pass
-
-    def _save_cache(self):
-        try:
-            with self.lock:
-                data = {u: v['lat'] for u, v in self.pool.items() if not v.get('user')}
-            json.dump(data, open(PROXY_CACHE_FILE, 'w', encoding='utf-8'))
-        except Exception:
-            pass
-
-    def prefer_proxy(self):
-        return PROXY_FORCE or time.time() < self.direct_blocked_until
-
-    def mark_direct_blocked(self):
-        self.direct_blocked_until = time.time() + 600
-
-    def mark_direct_ok(self):
-        self.direct_blocked_until = 0.0
-
-    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-    def _fetch_candidates(self):
-        found = set()
-
-        def grab(src):
-            try:
-                r = requests.get(src, timeout=12)
-                if r.status_code == 200:
-                    for line in r.text.splitlines():
-                        m = re.match('^(?:https?://)?(\\d{1,3}(?:\\.\\d{1,3}){3}):(\\d{2,5})\\s*$', line.strip())
-                        if m:
-                            found.add(f'http://{m.group(1)}:{m.group(2)}')
-            except Exception:
-                pass
-        ths = [threading.Thread(target=grab, args=(u,), daemon=True) for u in _PROXY_SOURCES]
-        for t in ths:
-            t.start()
-        for t in ths:
-            t.join(15)
-        cands = list(found)
-        random.shuffle(cands)
-        # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-        return cands[:self.MAX_CANDIDATES]
-
-    def _test(self, url):
-        t0 = time.time()
-        try:
-            r = requests.get(self.TEST_URL, proxies={'http': url, 'https': url}, timeout=(4, 6), headers={'User-Agent': 'Mozilla/5.0'})
-            if r.status_code == 200 and 'User-agent' in r.text:
-                return time.time() - t0
-        except Exception:
-            pass
-        return None
-
-    def refresh(self, wait=False):
-        with self.lock:
-            if self.refreshing:
-                busy = True
-            else:
-                busy = False
-                self.refreshing = True
-        if busy:
-            # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-            return
-
-        def job():
-            try:
-                from concurrent.futures import ThreadPoolExecutor, as_completed
-                cands = self._fetch_candidates()
-                logger.info('PROXY | 🔎 فحص %d بروكسي ضد يوتيوب...', len(cands))
-                good = {}
-                ex = ThreadPoolExecutor(max_workers=self.WORKERS)
-                futs = {ex.submit(self._test, u): u for u in cands}
-                for f in as_completed(futs):
-                    lat = f.result()
-                    if lat is not None:
-                        good[futs[f]] = lat
-                        with self.lock:
-                            self.pool[futs[f]] = {'lat': lat, 'fails': 0, 'ok': 0}
-                        self.ready.set()
-                        if len(good) >= self.TARGET_GOOD:
-                            break
-                ex.shutdown(wait=False, cancel_futures=True)
-                # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-                with self.lock:
-                    for u in list(self.pool):
-                        if not self.pool[u].get('user') and u not in good:
-                            del self.pool[u]
-                    self.updated = time.time()
-                self._save_cache()
-                logger.info('PROXY | ✅ جاهز: %d بروكسي صالح (الأسرع %.1fث)', len(good), min(good.values()) if good else 0)
-            except Exception as exc:
-                logger.warning('PROXY | فشل التحديث: %s', exc)
-            finally:
-                self.refreshing = False
-        t = threading.Thread(target=job, daemon=True, name='proxy-refresh')
-        t.start()
-        if wait:
-            t.join(60)
-
-    def _stale(self):
-        with self.lock:
-            live = [u for u in self.pool if self.banned.get(u, 0) < time.time()]
-        return len(live) < 3 or time.time() - self.updated > self.POOL_TTL
-
-    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-    def pick(self, n=2, wait=25):
-        """يرجّع حتى n بروكسي صالحة (الأسرع/الأنجح الأول، بروكسيات المستخدم قبل المجانية)."""
-        if self._stale():
-            self.refresh()
-        if not self.ready.is_set() and wait:
-            self.ready.wait(wait)
-        now = time.time()
-        with self.lock:
-            live = [(u, v) for u, v in self.pool.items() if self.banned.get(u, 0) < now]
-        live.sort(key=lambda x: (not x[1].get('user'), x[1]['fails'], x[1]['lat'] - 0.3 * min(x[1]['ok'], 5)))
-        top = live[:6]
-        random.shuffle(top)
-        top.sort(key=lambda x: (not x[1].get('user'),))
-        return [u for u, _ in top[:n]]
-
-    def report(self, url, ok):
-        with self.lock:
-            v = self.pool.get(url)
-            if not v:
-                return
-            # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-            if ok:
-                v['ok'] += 1
-                v['fails'] = 0
-            else:
-                v['fails'] += 1
-                if v['fails'] >= 2:
-                    if v.get('user'):
-                        self.banned[url] = time.time() + 120
-                    else:
-                        del self.pool[url]
-_PROXY_MGR = _ProxyManager()
-if PROXY_FORCE:
-    _PROXY_MGR.refresh()
 _JS_RUNTIME_ARGS = None
 
 def _ytdlp_js_args():
@@ -3134,44 +2935,8 @@ def ytdlp_download(video_url, media_type='mp3', quality=720, known_meta=None, de
     clients_args = _ytdlp_extractor_args()
     cookies_args = _ytdlp_cookies_args()
 
-    def _with_proxy(cmd, px):
-        return cmd[:-1] + ['--proxy', px, cmd[-1]]
-
-    def _is_block(p):
-        e = p.stderr or ''
-        # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-        return 'not a bot' in e or 'Sign in' in e or 'HTTP Error 429' in e or ('HTTP Error 403' in e)
-
-    def _try_proxies(cmd, n=2):
-        proc = None
-        for px in _PROXY_MGR.pick(n):
-            logger.info('PROXY | 🌐 محاولة عبر %s', px.split('@')[-1])
-            proc = _run_download_inner(_with_proxy(cmd, px), attempts=1)
-            _PROXY_MGR.report(px, proc.returncode == 0)
-            if proc.returncode == 0:
-                return proc
-        return proc
-
     def _run_download(cmd, attempts=3):
-        # البروكسي معطّل افتراضياً؛ لا يُستخدم إلا عند ضبط PROXY_URL صراحةً.
-        if not PROXY_ENABLED:
-            return _run_download_inner(cmd, attempts)
-        if _PROXY_MGR.prefer_proxy():
-            pproc = _try_proxies(cmd)
-            if pproc is not None and pproc.returncode == 0:
-                return pproc
-        proc = _run_download_inner(cmd, attempts)
-        if proc.returncode == 0:
-            if not PROXY_FORCE:
-                # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-                _PROXY_MGR.mark_direct_ok()
-            return proc
-        if _is_block(proc):
-            _PROXY_MGR.mark_direct_blocked()
-            pproc = _try_proxies(cmd)
-            if pproc is not None and pproc.returncode == 0:
-                return pproc
-        return proc
+        return _run_download_inner(cmd, attempts)
 
     def _run_download_inner(cmd, attempts=3):
         proc = None
@@ -8971,6 +8736,15 @@ def _tt_common_headers():
 _TT_FAIL_STATE = {'fails': 0, 'until': 0.0}
 
 def _tt_extract_info(url, download, base_opts=None, timeout_budget=None):
+    base_opts = dict(base_opts or {})
+    extractor_args = dict(base_opts.get('extractor_args') or {})
+    tiktok_args = dict(extractor_args.get('tiktok') or {})
+    tiktok_args.update({
+        'api_hostname': 'api22-normal-c-useast2a.tiktokv.com',
+        'app_info': '7351144126450059040',
+    })
+    extractor_args['tiktok'] = tiktok_args
+    base_opts['extractor_args'] = extractor_args
     if time.time() < _TT_FAIL_STATE['until'] and ('/tag/' in url or '/search' in url or '/discover' in url):
         logger.warning('TikTok extractor temporarily paused after repeated failures: %s', url)
         return None
