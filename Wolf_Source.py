@@ -2164,6 +2164,10 @@ def send_welcome(message):
 def callback_owner_raoi(call):
     answer_callback_no_emoji(call.id, 'Raoi')
 
+def _welcome_reply_action(text):
+    # Legacy welcome-reply handler is inactive with the restored original welcome keyboard.
+    return None
+
 @bot.message_handler(func=lambda m: bool(m.text) and _welcome_reply_action(m.text) is not None, content_types=['text'])
 def handle_welcome_reply_button(message):
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
