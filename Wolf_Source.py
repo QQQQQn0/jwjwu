@@ -8729,7 +8729,7 @@ def _ent_marriage_handler(msg):
     reply_rich_text(msg, '💍❤️ *تم الزواج بنجاح* — بارك الله لكما\\!', parse_mode='MarkdownV2')
 TIKTOK_COOKIES_FILE = os.environ.get('TIKTOK_COOKIES_FILE', os.path.join(BASE_DIR, 'tiktok_cookies.txt'))
 _TT_UA_POOL = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Linux; Android 14; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Mobile Safari/537.36')
-_TT_API_HOSTNAMES = (None, 'api16-normal-c-useast1a.tiktokv.com', 'api19-normal-c-useast1a.tiktokv.com', 'api22-normal-c-useast2a.tiktokv.com')
+_TT_API_HOSTNAMES = (None, 'api19-normal-c-useast1a.tiktokv.com', 'api22-normal-c-useast2a.tiktokv.com')
 
 def _tt_common_headers():
     return {'User-Agent': random.choice(_TT_UA_POOL), 'Referer': 'https://www.tiktok.com/', 'Accept-Language': 'en-US,en;q=0.9,ar;q=0.8'}
@@ -8783,8 +8783,7 @@ def _tt_extract_info_inner(url, download, base_opts=None, timeout_budget=None):
         opts.setdefault('max_sleep_interval', 5)
         extractor_args = dict(opts.get('extractor_args') or {})
         tiktok_args = dict(extractor_args.get('tiktok') or {})
-        tiktok_args['api_hostname'] = 'api22-normal-c-useast2a.tiktokv.com'
-        tiktok_args['app_info'] = '7351144126450059040'
+        # Preserve the API hostname and app_info supplied by _tt_extract_info.
         tiktok_args.setdefault('device_id', '7312345678901234567')
         extractor_args['tiktok'] = tiktok_args
         opts['extractor_args'] = extractor_args
@@ -9826,7 +9825,7 @@ def _fetch_edit_clip_from_tiktok(overall_deadline):
     tags_to_try = list(edit_tags)
     random.shuffle(tags_to_try)
     entries = []
-    search_opts = {'extract_flat': True, 'quiet': True, 'no_warnings': True, 'skip_download': True, 'playlistend': 15, 'socket_timeout': 20, 'retries': 1}
+    search_opts = {'extract_flat': True, 'quiet': True, 'no_warnings': True, 'skip_download': True, 'playlistend': 15, 'socket_timeout': 40, 'retries': 2}
     for tag in tags_to_try[:4]:
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         if time.time() >= overall_deadline:
@@ -9859,7 +9858,11 @@ def _fetch_edit_clip_from_tiktok(overall_deadline):
             stamp = hashlib.sha256(vid.encode()).hexdigest()[:16]
             outtmpl = os.path.join(edit_dir, f'edit_{stamp}.%(ext)s')
             opts = {'outtmpl': outtmpl, 'noplaylist': True, 'quiet': True, 'no_warnings': True, 'restrictfilenames': True, 'socket_timeout': 30, 'retries': 3, 'fragment_retries': 3, 'concurrent_fragment_downloads': 4, 'format': 'download_addr/best[height<=1080]', 'merge_output_format': 'mp4'}
-            url = entry.get('webpage_url') or entry.get('url') or f'https://www.tiktok.com/@/video/{vid}'
+            candidate_url = entry.get('webpage_url') or entry.get('url') or ''
+            if isinstance(candidate_url, str) and candidate_url.startswith(('https://', 'http://')):
+                url = candidate_url
+            else:
+                url = f'https://www.tiktok.com/@/video/{vid}'
             remaining = max(10, overall_deadline - time.time())
             info = _tt_extract_info(url, download=True, base_opts=opts, timeout_budget=min(45, remaining))
             if not info:
