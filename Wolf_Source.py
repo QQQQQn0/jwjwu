@@ -701,7 +701,7 @@ def handle_admin_state_input(message):
             log_err('assistant_session_string', e)
             reply_rich_text(message, f'{ce('ban_on')} *الجلسة غير صالحة أو منتهية:* `{esc(str(e))}`', parse_mode='MarkdownV2')
         return
-    if action == 'assistant_qr_pending':
+    if action in ('assistant_qr_pending', 'assistant2_qr_pending'):
         reply_rich_text(message, f'{ce('loading')} *انتظر مسح الباركود وإكمال تسجيل الدخول.*', parse_mode='MarkdownV2')
         return
     if action == 'assistant_phone':
@@ -768,7 +768,7 @@ def handle_admin_state_input(message):
             reply_rich_text(message, f'\n{ce('ban_on')} *الكود غلط أو انتهت صلاحيته\\!*\n\n{ce('warn')} *السبب:* `{esc(str(e))}`\n{ce('bulb')} *ارجع وجرب تاني من /admin*\n', parse_mode='MarkdownV2')
             ADMIN_STATE.pop(uid, None)
         return
-    if action == 'assistant_2fa':
+    if action in ('assistant_2fa', 'assistant2_2fa'):
         if not message.text:
             return
         password = message.text.strip()
@@ -776,11 +776,17 @@ def handle_admin_state_input(message):
         try:
             session_str = assistant_sign_in_2fa(st['client'], password)
             d = load_admin_data()
-            d['assistant_session'] = session_str
-            d['assistant_phone'] = st['phone']
-            # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
+            is_channel_slot = action == 'assistant2_2fa'
+            if is_channel_slot:
+                d['assistant2_session'] = session_str
+                d['assistant2_phone'] = st.get('phone', '')
+            else:
+                d['assistant_session'] = session_str
+                d['assistant_phone'] = st['phone']
             save_admin_data(d)
-            save_session_file(session_str, st['phone'])
+            if not is_channel_slot:
+                save_session_file(session_str, st['phone'])
+            reset_assistant_runtime('channel' if is_channel_slot else 'group')
             reply_rich_text(message, f'\n{ce('check')} *تم تسجيل الدخول بنجاح\\!* {ce('robot')}\n\n{ce('bolt')} *الحساب المساعد جاهز لتشغيل الأغاني في الكول*\n{ce('music')} *اكتب:* `شغل اسم الأغنية` *في أي جروب*\n{ce('history')} *تم حفظ* `session_data.json` *— هيوصلك دلوقتي كملف تقدر تبعته تاني لاستخدام نفس الجلسة فورًا*\n', parse_mode='MarkdownV2')
             send_session_file_to_chat(message.chat.id)
         except Exception as e:
@@ -6908,18 +6914,18 @@ def handle_admin_panel(call):
         return
     if d == 'adm_assistant':
         dd = load_admin_data()
-        has_session = bool(dd.get('assistant_session'))
-        phone_str = esc(dd.get('assistant_phone') or '—')
-        if has_session:
-            # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-            status_line = f'{ce('check')} *الحالة:* *متصل بنجاح* ✨\n{ce('mail')} *الرقم:* `{phone_str}`'
-        else:
-            status_line = f'{ce('ban_on')} *الحالة:* *غير متصل — يرجى تسجيل الدخول*'
-        txt = f'\n{ce('robot')} *《 حساب المساعد — Voice Chat 》*\n\n{status_line}\n\n{ce('bulb')} *اختار طريقة تسجيل الحساب المساعد:*\n{ce('mail')} *رقم الهاتف وكود التحقق*\n{ce('history')} *باركود QR*\n{ce('lock2')} *كود الجلسة كنص مباشر*\n\n{ce('music')} *الحساب ده هيدخل الكول ويشغّل الأغاني*\n'
+        g_ok = bool(dd.get('assistant_session'))
+        c_ok = bool(dd.get('assistant2_session'))
+        g_phone = esc(dd.get('assistant_phone') or '—')
+        c_phone = esc(dd.get('assistant2_phone') or '—')
+        g_status = f'{ce('check')} الأول للكروبات: مسجل — `{g_phone}`' if g_ok else f'{ce('ban_on')} الأول للكروبات: غير مسجل'
+        c_status = f'{ce('check')} الثاني للقنوات: مسجل — `{c_phone}`' if c_ok else f'{ce('ban_on')} الثاني للقنوات: غير مسجل'
+        txt = f'\n{ce('robot')} *《 حسابات المساعد 》*\n\n{g_status}\n{c_status}\n\n{ce('bulb')} الأول للكروبات والثاني للقنوات. سجّل كل حساب بصورة مستقلة بالباركود.\n'
         mk2 = types.InlineKeyboardMarkup(row_width=1)
-        mk2.row(types.InlineKeyboardButton(text='تسجيل بالرقم والكود', callback_data='adm_assistant_phone'))
-        mk2.row(types.InlineKeyboardButton(text='تسجيل بالباركود QR', callback_data='adm_assistant_qr'))
-        mk2.row(types.InlineKeyboardButton(text='إدخال كود الجلسة', callback_data='adm_assistant_string'))
+        mk2.row(types.InlineKeyboardButton(text='QR المساعد الأول — كروبات', callback_data='adm_assistant_qr'))
+        mk2.row(types.InlineKeyboardButton(text='QR المساعد الثاني — قنوات', callback_data='adm_assistant2_qr'))
+        mk2.row(types.InlineKeyboardButton(text='تسجيل الأول بالرقم والكود', callback_data='adm_assistant_phone'))
+        mk2.row(types.InlineKeyboardButton(text='إدخال جلسة الأول', callback_data='adm_assistant_string'))
         mk2.row(dbtn('رجوع', 'redx', callback_data='adm_back', style='success'))
         safe_edit(cid, mid, txt, mk2)
         return
@@ -6931,6 +6937,11 @@ def handle_admin_panel(call):
         ADMIN_STATE[uid] = {'action': 'assistant_qr_pending'}
         safe_edit(cid, mid, f'\n{ce('history')} *جاري تجهيز باركود تسجيل الدخول...*\n{ce('bulb')} *امسح الباركود من تيليجرام ← الإعدادات ← الأجهزة ← ربط جهاز مكتبي.*\n', back_btn('adm_assistant'))
         threading.Thread(target=_assistant_qr_login_worker, args=(uid, cid), daemon=True).start()
+        return
+    if d == 'adm_assistant2_qr':
+        ADMIN_STATE[uid] = {'action': 'assistant2_qr_pending'}
+        safe_edit(cid, mid, f'\n{ce('history')} *جاري تجهيز باركود المساعد الثاني للقنوات...*\n{ce('bulb')} *امسحه من تيليجرام ← الإعدادات ← الأجهزة ← ربط جهاز مكتبي.*\n', back_btn('adm_assistant'))
+        threading.Thread(target=_assistant_qr_login_worker, args=(uid, cid, 'channel'), daemon=True).start()
         return
     if d == 'adm_assistant_string':
         ADMIN_STATE[uid] = {'action': 'assistant_session_string'}
@@ -7045,6 +7056,10 @@ _ASSISTANT_CLIENT = None
 _ASSISTANT_CALLS = None
 _ASSISTANT_READY = threading.Event()
 _ASSISTANT_USER_ID = None
+_ASSISTANT2_CLIENT = None
+_ASSISTANT2_CALLS = None
+_ASSISTANT2_READY = threading.Event()
+_ASSISTANT2_USER_ID = None
 _NOW_PLAYING = {}
 _PLAY_LOCKS = {}
 
@@ -7452,7 +7467,7 @@ def assistant_validate_session(session_str, timeout=35):
             await client.disconnect()
     return _run_on_login_loop(_do(), timeout=timeout)
 
-def _assistant_qr_login_worker(uid, chat_id):
+def _assistant_qr_login_worker(uid, chat_id, slot='group'):
     client = None
     try:
         async def _create():
@@ -7482,20 +7497,27 @@ def _assistant_qr_login_worker(uid, chat_id):
                 return None
         session_str = _run_on_login_loop(_wait(), timeout=190)
         if not session_str:
-            ADMIN_STATE[uid] = {'action': 'assistant_2fa', 'client': client, 'phone': ''}
+            ADMIN_STATE[uid] = {'action': 'assistant2_2fa' if slot == 'channel' else 'assistant_2fa', 'client': client, 'phone': '', 'slot': slot}
             send_rich_text(chat_id, f'{ce('lock2')} *الحساب عليه تحقق بخطوتين. ابعت كلمة مرور الحساب هنا لإكمال تسجيل الدخول.*', parse_mode='MarkdownV2')
             return
         d = load_admin_data()
-        d['assistant_session'] = session_str
         phone = ''
-        d['assistant_phone'] = phone
+        if slot == 'channel':
+            d['assistant2_session'] = session_str
+            d['assistant2_phone'] = phone
+        else:
+            d['assistant_session'] = session_str
+            d['assistant_phone'] = phone
         save_admin_data(d)
-        save_session_file(session_str, phone)
-        reset_assistant_runtime()
-        send_rich_text(chat_id, f'{ce('check')} *تم تسجيل الدخول بالباركود بنجاح! الحساب المساعد جاهز.*', parse_mode='MarkdownV2')
+        if slot == 'group':
+            save_session_file(session_str, phone)
+            reset_assistant_runtime()
+        else:
+            reset_assistant_runtime('channel')
+        send_rich_text(chat_id, f'{ce('check')} *تم تسجيل المساعد {'الثاني للقنوات' if slot == 'channel' else 'الأول للكروبات'} بالباركود بنجاح.*', parse_mode='MarkdownV2')
         ADMIN_STATE.pop(uid, None)
     except Exception as e:
-        log_err('assistant_qr_login', e)
+        log_err('assistant_qr_login_' + slot, e)
         try:
             send_rich_text(chat_id, f'{ce('ban_on')} *فشل تسجيل QR:* `{esc(str(e))}`', parse_mode='MarkdownV2')
         except Exception:
