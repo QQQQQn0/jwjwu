@@ -1,1 +1,11 @@
-update
+pyTelegramBotAPI
+requests
+pytz
+yt-dlp
+Telethon
+py-tgcalls
+Pillow
+beautifulsoup4
+arabic-reshaper
+python-bidi
+reportlab
