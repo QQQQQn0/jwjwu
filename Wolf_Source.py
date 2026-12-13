@@ -2701,9 +2701,9 @@ def savefrom_download(video_url, media_type='mp3', quality=720):
                 pass
             logger.warning('SaveFrom candidate failed: %s', exc)
     raise RuntimeError(f'تعذر تنزيل الملف من SaveFrom: {last_error}')
-YTDLP_COOKIES_FILE = os.environ.get('YTDLP_COOKIES', os.path.join(BASE_DIR, 'cookies.txt'))
+YTDLP_COOKIES_FILE = os.environ.get('YTDLP_COOKIES', YOUTUBE_COOKIES_FILE)
 YTDLP_BROWSER = os.environ.get('YTDLP_BROWSER', '').strip().lower()
-_COOKIES_HELP = 'يوتيوب رفض التحميل من السيرفر (حماية ضد الروبوتات). الحل: ضع ملف cookies.txt (من متصفح مسجّل دخول يوتيوب عبر إضافة Get cookies.txt LOCALLY) جنب ملف البوت، أو حدّث yt-dlp. وبعدها أعد المحاولة.'
+_COOKIES_HELP = 'يوتيوب رفض التحميل من السيرفر (حماية ضد الروبوتات). الحل: ضع ملف youtube_cookies.txt (من متصفح مسجّل دخول يوتيوب عبر إضافة Get cookies.txt LOCALLY) جنب ملف البوت، أو حدّث yt-dlp. وبعدها أعد المحاولة.'
 _YTDLP_SEM = threading.BoundedSemaphore(3)
 
 def _ytdlp_cmd():
@@ -2799,12 +2799,12 @@ def _cookie_file_valid(path):
     return False
 
 def _ytdlp_cookies_args():
-    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
+    # YouTube uses its own cookie file; TikTok continues using cookies.txt.
     if YTDLP_BROWSER:
         return ['--cookies-from-browser', YTDLP_BROWSER]
-    for _cookies_file in (YTDLP_COOKIES_FILE, YOUTUBE_COOKIES_FILE):
-        if _cookies_file and os.path.exists(_cookies_file) and _cookie_file_valid(_cookies_file):
-            return ['--cookies', _cookies_file]
+    _cookies_file = YTDLP_COOKIES_FILE or YOUTUBE_COOKIES_FILE
+    if _cookies_file and os.path.exists(_cookies_file) and _cookie_file_valid(_cookies_file):
+        return ['--cookies', _cookies_file]
     return []
 PROXY_URL_ENV = os.environ.get('PROXY_URL', '').strip()
 PROXY_FILE = os.environ.get('PROXY_FILE', os.path.join(BASE_DIR, 'proxies.txt'))
