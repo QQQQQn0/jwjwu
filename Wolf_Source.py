@@ -7339,11 +7339,13 @@ async def _on_assistant_stream_end(chat_id):
             bot.delete_message(chat_id, photo_id)
         except Exception as e:
             log_err('_on_assistant_stream_end_delete_photo', e)
+    leave_succeeded = False
     try:
         await _ASSISTANT_CALLS.leave_call(chat_id)
+        leave_succeeded = True
     except Exception as e:
         log_err('_on_assistant_stream_end_leave', e)
-    finally:
+    if leave_succeeded:
         _cleanup_playback_files(info)
 
 def _auto_next_worker(chat_id, original_msg, title, duration, generation):
