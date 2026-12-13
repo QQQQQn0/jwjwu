@@ -81,8 +81,8 @@ TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN', '').strip()
 if not TELEGRAM_TOKEN:
     raise RuntimeError('TELEGRAM_TOKEN is required; set it before starting the bot')
 OFFICIAL_BOT_USERNAME = 'X3mhai'
-DEVELOPER_USERNAME = ''
-DEVELOPER_URL = 'tg://user?id=1736915282'
+DEVELOPER_USERNAME = 'xUsernameWolf'
+DEVELOPER_URL = 'https://t.me/xUsernameWolf'
 SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
 BUY_BOT_URL = 'tg://user?id=1736915282'
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
@@ -118,7 +118,7 @@ def _normalize_tg_username_url(raw: str, fallback_url: str) -> str:
         return fallback_url
     return f'https://t.me/{val}'
 OWNER_NAME = 'ڪرآشُ'
-OWNER_USERNAME = 'F_F_6K'
+OWNER_USERNAME = 'xUsernameWolf'
 OWNER_BIO = 'البايو الخاص بك يحتوي على رابط لا يمكن عرضه'
 OWNER_CONTACT_URL = f'https://t.me/{OWNER_USERNAME}'
 OWNER_PHOTO_URL = os.path.join(BASE_DIR, 'owner_photo.jpg')
@@ -192,7 +192,7 @@ def _track_user_message_count(msg):
 @bot.message_handler(func=lambda m: bool(m.text) and m.chat.type in ('group', 'supergroup') and _is_group_command_text(m.text), content_types=['text'])
 def _admin_gate_for_group_commands(msg):
     public_music = re.match('^/?(?:يوت|يوتيوب|شغل|تشغيل|فيديو|تشغيل_فيديو)(?:@[A-Za-z0-9_]+)?(?:\\s|$)', (msg.text or '').strip(), re.I)
-    public_profile = (msg.text or '').strip() in ('ا', 'ايدي', 'الايدي', 'معرفي', 'آيدي', 'ص', 'صورتي')
+    public_profile = (msg.text or '').strip() in ('ا', 'ايدي', 'الايدي', 'معرفي', 'آيدي', 'ص', 'صورتي', 'كت', 'ف', 'ن', 'صص', 'رو', 'ع', 'تح', 'او', 'اسئله', 'فزوره', 'نرد', 'صراحه', 'روليت', 'عجله', 'تحدي', 'اكس او')
     if public_music or public_profile:
         from telebot.handler_backends import ContinueHandling
         return ContinueHandling()
@@ -822,10 +822,10 @@ def pbtn(text, key, callback_data=None, url=None):
     """زرار أزرق (primary) بإيموجي مميزة."""
     return dbtn(text, key, callback_data=callback_data, url=url, style='primary')
 
-def gbtn(text, key, callback_data=None, url=None):
+def gbtn(text, key, callback_data=None, url=None, style='success'):
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-    """زرار أخضر (success) بإيموجي مميزة."""
-    return dbtn(text, key, callback_data=callback_data, url=url, style='success')
+    """يبني زرًا باللون المطلوب مع إيموجي مميزة."""
+    return dbtn(text, key, callback_data=callback_data, url=url, style=style)
 
 def rich_button_html(text, callback_data=None, url=None, copy_text=None, style=None, emoji_html=''):
     """Build a RichMessageButton with a catalog custom emoji and an allowed style."""
@@ -2052,7 +2052,7 @@ WELCOME_TEXT = f'{SEP}\n{ce('party')} *「 الترحيـب والـوداع 」
 REPLIES_TEXT = f'{SEP}\n{ce('chat')} *「 الـردود التلقائيـة 」*\n{SEP}\n{ce('verified')} *إضافة ردود:*\n{ce('chat')} *اضف رد عام \\<كلمة\\> \\- \\<رد\\>* — رد عند كتابة الكلمة بالضبط\n{ce('sparkles')} *اضف رد متعدد \\<كلمة\\> \\- \\<رد1\\|رد2\\|رد3\\>* — رد عشوائي من عدة ردود\n{ce('target')} *اضف رد مميز \\<كلمة\\> \\- \\<رد\\>* — يرد على الكلمة حتى لو في جملة\n{ce('chat')} *اضف رد انلاين* — رد بصورة/نص \\+ زرار عند كتابة الكلمة بالضبط \\(مش لو جت في جملة\\) \\(للمطورين فقط\\)\n{SEP}\n{ce('cross')} *حذف الردود:*\n{ce('trash')} *حذف رد \\<كلمة\\>* — حذف رد مخصص\n{ce('trash')} *حذف رد انلاين \\<كلمة\\>* — حذف رد إنلاين \\(للمطورين فقط\\)\n{ce('trash')} *حذف رد انلاين كله 🗑️* — حذف كل الردود الإنلاين في الجروب مرة واحدة \\(للمطورين فقط\\)\n{SEP}\n{ce('eyes')} *ردود* أو *الردود* — عرض كل الردود المضافة \\(العادية والإنلاين مع بعض\\)\n{ce('warn')} *لو حد بعت أمر بصيغة سلاش \\(/كذا\\) مش موجود، البوت بيرد تلقائيًا إنه مش موجود*\n{SEP}'
 RANKS_TEXT = f'{SEP}\n{ce('medal')} *「 أوامـر الرتـب 」*\n{SEP}\n{ce('trophy')} *رتب المشرفين:*\n{ce('medal')} *رفع مشرف* — ترقية لمشرف \\(بالرد\\)\n{ce('medal')} *تنزيل مشرف* — تنزيل مشرف \\(بالرد\\)\n{ce('eyes')} *المشرفين* — قائمة المشرفين\n{SEP}\n{ce('sparkles')} *رتب مخصصة:*\n{ce('arrow_r')} *اضف رتبه \\<اسم\\>* — إنشاء رتبة جديدة\n{ce('trash')} *حذف رتبه \\<اسم\\>* — حذف رتبة موجودة\n{ce('cogwheel')} *صلاحيات رتبه \\<اسم\\>* — تحديد تحكم الرتبة في أقسام البوت \\(زي المشرف بس مش أدمن فعلي\\)\n{ce('graph')} *الرتب* — عرض كل الرتب المضافة\n{SEP}\n{ce('bolt')} *استخدام الرتب:*\n{ce('arrow_r')} *ترقيه \\<اسم الرتبة\\>* — إعطاء الرتبة لعضو \\(بالرد\\)\n{ce('arrow_d')} *عزل \\<اسم الرتبة\\>* — إزالة الرتبة من عضو \\(بالرد\\)\n{ce('eyes')} *رتبه \\<اسم الرتبة\\>* — التحقق من رتبة عضو \\(بالرد\\)\n{SEP}'
 EXTRA_TEXT = f'{SEP}\n{ce('sparkles')} *「 أوامـر إضافيـة 」*\n{SEP}\n{ce('bell')} *الوقت والتاريخ:*\n{ce('lightning')} *الساعه* — الوقت الحالي بتوقيت مصر\n{ce('flag_in')} *التاريخ* — التاريخ الحالي\n{SEP}\n{ce('tape')} *معلومات المجموعة:*\n{ce('globe2')} *معلومات الجروب* — معلومات المجموعة الكاملة\n{ce('feather')} *القوانين* — عرض قوانين المجموعة\n{ce('lock')} *قفل المجموعه* — منع الكتابة لغير الإدمن\n{ce('lock2')} *فتح المجموعه* — السماح بالكتابة للجميع\n{SEP}\n{ce('mic')} *النطق والترجمة:*\n{ce('mic')} *انطقي \\<نص\\>* — البوت يبعت الرسالة كأنها منه\n{ce('globe2')} *وش يقول؟ \\<لغة\\>* — ترجم رسالة \\(بالرد عليها\\)\n{SEP}\n{ce('smile')} *تسلية:*\n{ce('smile')} *نكتة* — نكتة عشوائية\n{ce('diamond')} *اقتباس* — حكمة أو اقتباس ملهم\n{ce('target')} *عملة* — رمي عملة \\(صورة/كتابة\\)\n{SEP}\n{ce('party')} *زوجني والتسلية:*\n{ce('diamond_ok')} *تتزوجني* — طلب الزواج بالرد على الشخص\n{ce('diamond_ok')} *زواج* — قبول طلب الزواج\n{ce('cross')} *طلاق* — إنهاء الزواج\n{ce('heart_p')} *زوجي* أو *زوجتي* — عرض الشريك\n{ce('ribbon')} *رفع هطف* أو *تنزيل هطف* — بالرد على العضو\n{ce('heart_p')} *رفع بقلبي* أو *تنزيل من قلبي*\n{ce('medal')} *رتب التسليه* — عرض رتب التسلية\n{ce('smile')} *ميمز تيك* — إرسال ميم مصري محفوظ من مخزن تيك توك\n{SEP}'
-GAMES_TEXT = f'{SEP}\n{ce('gamepad')} *「 أوامـر الألعـاب 」*\n{SEP}\n{ce('chat')} *ألعاب الكلام:*\n{ce('chat')} *صراحه* — سؤال صراحة عشوائي\n{ce('question')} *فزوره* — فزورة مع حل مخفي\n{ce('question')} *اسئله* — سؤال عشوائي متنوع\n{SEP}\n{ce('target')} *ألعاب الحظ:*\n{ce('target')} *نرد* — رمي نرد عشوائي\n{ce('target')} *روليت* — اختيار عشوائي \\(بالرد\\)\n{ce('lightning')} *عجلة الحظ* — تدوير عجلة الحظ\n{SEP}\n{ce('trophy')} *تحديات:*\n{ce('target')} *تحدي* — تحدي عشوائي للمجموعة\n{SEP}\n{ce('gamepad')} *ألعاب ثنائية:*\n{ce('gamepad')} *اكس او* — لعبة إكس أو بين عضوين \\(لازم لاعب تاني ينضم\\)\n{SEP}'
+GAMES_TEXT = f'{SEP}\n{ce('gamepad')} *「 أوامـر الألعـاب 」*\n{SEP}\n{ce('chat')} *ألعاب الكلام:*\n{ce('chat')} *صص* — سؤال صراحة عشوائي (بديل: صراحه)\n{ce('question')} *ف* — فزورة مع حل مخفي (بديل: فزوره)\n{ce('question')} *كت* — سؤال عشوائي متنوع (بديل: اسئله)\n{SEP}\n{ce('target')} *ألعاب الحظ:*\n{ce('target')} *ن* — رمي نرد عشوائي (بديل: نرد)\n{ce('target')} *رو* — اختيار عشوائي (بديل: روليت) \\(بالرد\\)\n{ce('lightning')} *ع* — تدوير عجلة الحظ (بديل: عجلة الحظ)\n{SEP}\n{ce('trophy')} *تحديات:*\n{ce('target')} *تح* — تحدي عشوائي للمجموعة (بديل: تحدي)\n{SEP}\n{ce('gamepad')} *ألعاب ثنائية:*\n{ce('gamepad')} *او* — لعبة إكس أو بين عضوين (بديل: اكس او) \\(لازم لاعب تاني ينضم\\)\n{SEP}'
 ACTIVATE_TEXT = f'{SEP}\n{ce('check')} *「 أوامـر التفعـيل 」* {ce('bolt')}\n{SEP}\n{ce('lock2')} *تفعيل الاشتراك الإجباري* — إجبار الأعضاء على الاشتراك بقناة/جروب قبل الكتابة\n{ce('robot')} *تفعيل التحدث التلقائي* — يرد البوت على كل رسالة تلقائيًا\n{ce('ban_on')} *تفعيل منع السب* — حذف الرسائل اللي فيها سب تلقائيًا\n{ce('party')} *تفعيل الترحيب* — رسالة ترحيب تلقائية للأعضاء الجدد\n{ce('wave')} *تفعيل الوداع* — رسالة وداع تلقائية للأعضاء اللي بيسيبوا\n{ce('lock')} *تفعيل الكابتشا* — تحقق إجباري من الأعضاء الجدد\n{ce('moon')} *تفعيل الوضع الليلي \\<HH:MM\\-HH:MM\\>* — قفل المجموعة في وقت محدد\n{ce('ribbon')} *تفعيل تنبيه التاج* — تنبيه عند منشن أحد الأعضاء\n{ce('sparkles')} *تفعيل وضع الموافقة* — موافقة أدمن قبل نشر رسائل الأعضاء\n{ce('shield')} *تفعيل البوت الحارس* — حماية إضافية من السبام والبوتات\n{SEP}'
 
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
@@ -2125,7 +2125,7 @@ def send_welcome(message):
     mk.row(gbtn('أوامر الحماية', 'shield', callback_data='start_protect'))
     dev_row = []
     if DEVELOPER_URL:
-        dev_row.append(gbtn('المطور', 'person_ok', url=DEVELOPER_URL))
+        dev_row.append(gbtn('المطور', 'person_ok', url=DEVELOPER_URL, style='danger'))
     if SOURCE_CHANNEL_URL:
         dev_row.append(gbtn('قناة البوت', 'arrow_next', url=SOURCE_CHANNEL_URL))
     if dev_row:
@@ -2210,7 +2210,7 @@ def cmd_source(message):
     if BUY_BOT_URL:
         mk.row(gbtn('شراء بوت', 'diamond_ok', url=BUY_BOT_URL))
     if DEVELOPER_URL:
-        mk.row(gbtn('المطور', 'person_ok', url=DEVELOPER_URL))
+        mk.row(gbtn('المطور', 'person_ok', url=DEVELOPER_URL, style='danger'))
     try:
         if WELCOME_IMAGE_URL:
             send_rich_media_photo(message.chat.id, _resolve_photo_source(WELCOME_IMAGE_URL), caption=txt, reply_markup=mk, parse_mode='MarkdownV2', reply_to_message_id=message.message_id)
@@ -4138,11 +4138,11 @@ def cmd_id(msg):
         message_count = int(count_data.get(str(target.id), 0))
     except (TypeError, ValueError, AttributeError):
         message_count = 0
-    status = 'Owner 👑' if is_developer(target.id) else 'عضو'
+    status = 'Owner' if is_developer(target.id) else 'عضو'
     if is_group(msg) and not is_developer(target.id):
         try:
             member_status = bot.get_chat_member(msg.chat.id, target.id).status
-            status = {'creator': 'Owner 👑', 'administrator': 'المشرف', 'member': 'عضو', 'restricted': 'مقيّد', 'left': 'غادر', 'kicked': 'محظور'}.get(member_status, status)
+            status = {'creator': 'Owner', 'administrator': 'المشرف', 'member': 'عضو', 'restricted': 'مقيّد', 'left': 'غادر', 'kicked': 'محظور'}.get(member_status, status)
         except Exception:
             pass
     # #game هو مرادف إضافي لعدد الرسائل حسب طلب المستخدم.
@@ -4440,14 +4440,14 @@ def game_words(msg):
     reply_rich_text(msg, f'{SEP}\n{ce('chat')} *سؤال:*\n\n*{esc(q)}*\n{SEP}', parse_mode='MarkdownV2')
 CHALLENGES = ['اتصل بأول شخص في جهة الاتصال واقوله بحبك', 'غير صورة حسابك لمدة ساعة لحاجة محرجة', 'اكتب أسوأ نكتة تعرفها في المجموعة', 'ابعت اخر صورة في معرض صورك للمجموعة', 'غير اسمك في المجموعة لمدة ساعة لاسم غريب', 'قول 3 حاجات تحبها في حد في المجموعة']
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() == 'تحدي')
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('تحدي', 'تح'))
 def game_challenge(msg):
     if not is_group(msg):
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         return
     reply_rich_text(msg, f'{SEP}\n{ce('target')} *تحدي عشوائي:*\n\n{esc(random.choice(CHALLENGES))}\n{SEP}', parse_mode='MarkdownV2')
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('روليت',))
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('روليت', 'رو'))
 def game_roulette(msg):
     if not is_group(msg):
         return
@@ -4494,13 +4494,13 @@ def cb_roulette_pick(call):
     safe_edit(chat_id, call.message.message_id, f'{ce('pct')} *الروليت اختار:*\n\n{ce('spark')} *{esc(chosen['name'])}* {ce('target')}', None)
 WHEEL_PRIZES = ['🎁 جايزة كبيرة', '😂 جايزة وهمية', '🍀 حظ سعيد المرة الجاية', '⭐ نجمة مميزة', '🔥 جايزة نار', '💎 ماسة']
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('عجله الحظ', 'عجلة الحظ', 'عجله', 'عجلة'))
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('عجله الحظ', 'عجلة الحظ', 'عجله', 'عجلة', 'ع'))
 def game_wheel(msg):
     if not is_group(msg):
         return
     reply_rich_text(msg, f'{ce('lightning')} *دورت العجلة\\.\\.\\. وطلعت:*\n\n{esc(random.choice(WHEEL_PRIZES))}', parse_mode='MarkdownV2')
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('نرد', 'رمي نرد'))
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('نرد', 'رمي نرد', 'ن'))
 def game_dice(msg):
     if not is_group(msg):
         return
@@ -4544,7 +4544,7 @@ def _xo_status_text(game):
     turn_mark = 'X' if game['turn'] == 'x' else 'O'
     return f'{SEP}\n{ce('gamepad')} *لعبة إكس أو*\n\nX *{x_name}*  ضد  O *{o_name}*\n\n{turn_mark} دور: *{turn_name}*\n{SEP}'
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('اكس او', 'اكس أو', 'إكس أو', 'xo', 'XO', 'تيك تاك تو'))
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('اكس او', 'اكس أو', 'إكس أو', 'او', 'xo', 'XO', 'تيك تاك تو'))
 def game_xo_start(msg):
     if not is_group(msg):
         return
@@ -5610,7 +5610,7 @@ def fetch_google_question() -> str:
         log_err('fetch_google_question', e)
     return random.choice(SARAHA_QS_FALLBACK)
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() == 'صراحه')
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('صراحه', 'صص'))
 def cmd_saraha(msg):
     wait = reply_rich_text(msg, f'{ce('loading')} جاري التفكير\\.\\.\\.', parse_mode='MarkdownV2')
     q = fetch_google_saraha()
@@ -9303,7 +9303,7 @@ def general_handler(msg):
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         return
     if auto_talk_groups.get(msg.chat.id, False):
-        skip = ('يوت', 'الاوامر', 'اوامر', 'كتم', 'حظر', 'طرد', 'مسح', 'رفع', 'تنزيل', 'الساعه', 'الساعة', 'الوقت', 'التاريخ', 'معلومات', 'الجروب', 'القوانين', 'شغل', 'نكتة', 'نكته', 'اقتباس', 'حكمة', 'عملة', 'صراحه', 'فزوره', 'اسئله', 'روليت', 'عجله', 'نرد', 'تفعيل', 'تعطيل', 'الغاء', 'اضف', 'حذف', 'ترقيه', 'عزل', 'صلاحياتي', 'رتبتي', 'لقبي', 'ايدي')
+        skip = ('يوت', 'الاوامر', 'اوامر', 'كتم', 'حظر', 'طرد', 'مسح', 'رفع', 'تنزيل', 'الساعه', 'الساعة', 'الوقت', 'التاريخ', 'معلومات', 'الجروب', 'القوانين', 'شغل', 'نكتة', 'نكته', 'اقتباس', 'حكمة', 'عملة', 'صراحه', 'صص', 'فزوره', 'ف', 'اسئله', 'كت', 'روليت', 'رو', 'عجله', 'ع', 'نرد', 'ن', 'تحدي', 'تح', 'او', 'تفعيل', 'تعطيل', 'الغاء', 'اضف', 'حذف', 'ترقيه', 'عزل', 'صلاحياتي', 'رتبتي', 'لقبي', 'ايدي')
         if any((text.strip().startswith(c) for c in skip)):
             return
         try:
