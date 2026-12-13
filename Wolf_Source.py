@@ -81,10 +81,10 @@ TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN', '').strip()
 if not TELEGRAM_TOKEN:
     raise RuntimeError('TELEGRAM_TOKEN is required; set it before starting the bot')
 OFFICIAL_BOT_USERNAME = 'X3mhai'
-DEVELOPER_USERNAME = 'j49_c'
-DEVELOPER_URL = 'https://t.me/j49_c'
+DEVELOPER_USERNAME = ''
+DEVELOPER_URL = 'tg://user?id=1736915282'
 SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
-BUY_BOT_URL = 'https://t.me/j49_c'
+BUY_BOT_URL = 'tg://user?id=1736915282'
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
 WELCOME_IMAGE_URL = 'https://plain-eeur-prod-public.komododecks.com/202612/13/p9WpINs21gBV3WiFqgns/image.png'
 BOT_DISPLAY_NAME = 'Wolf Source'
