@@ -6541,9 +6541,19 @@ def check_force_sub(user_id):
             log_err('check_force_sub', e)
     return (len(missing) == 0, missing)
 
-def force_sub_wall(msg):
-    ok, missing = check_force_sub(msg.from_user.id)
+FORCE_SUB_WALL_MESSAGES = {}
+
+def force_sub_wall(msg, user_id=None):
+    user_id = int(user_id or (msg.from_user.id if msg.from_user else 0))
+    key = (msg.chat.id, user_id)
+    ok, missing = check_force_sub(user_id)
+    previous_id = FORCE_SUB_WALL_MESSAGES.pop(key, None)
     if ok:
+        if previous_id:
+            try:
+                bot.delete_message(msg.chat.id, previous_id)
+            except Exception:
+                pass
         return False
     d = load_admin_data()
     check_errors = [c for c in missing if c.get('_check_error')]
@@ -6574,9 +6584,11 @@ def force_sub_wall(msg):
     try:
         banner = d.get('fs_banner_photo')
         if banner:
-            send_rich_media_photo(msg.chat.id, banner, caption=txt, reply_markup=mk, parse_mode=parse_mode, reply_to_message_id=msg.message_id)
+            sent = send_rich_media_photo(msg.chat.id, banner, caption=txt, reply_markup=mk, parse_mode=parse_mode)
         else:
-            reply_rich_text(msg, txt, reply_markup=mk, parse_mode=parse_mode)
+            sent = send_rich_text(msg.chat.id, txt, reply_markup=mk, parse_mode=parse_mode)
+        if sent and getattr(sent, 'message_id', None):
+            FORCE_SUB_WALL_MESSAGES[key] = sent.message_id
     except Exception as e:
         log_err('force_sub_wall', e)
     return True
@@ -6586,6 +6598,7 @@ def cb_fs_recheck(call):
     ok, missing = check_force_sub(call.from_user.id)
     if ok:
         answer_callback_no_emoji(call.id, 'تم التحقق! يمكنك استخدام البوت الآن.', show_alert=True)
+        FORCE_SUB_WALL_MESSAGES.pop((call.message.chat.id, call.from_user.id), None)
         try:
             bot.delete_message(call.message.chat.id, call.message.message_id)
         except Exception:
@@ -10945,7 +10958,7 @@ def _gate_process_new_updates(updates):
                         answer_callback_no_emoji(call.id, '⚠️ لازم تشترك في قناة البوت الأول عشان تقدر تستخدمه.', show_alert=True)
                     except Exception:
                         pass
-                    force_sub_wall(call.message)
+                    force_sub_wall(call.message, call.from_user.id)
                     continue
         except Exception as e:
             log_err('force_sub_gate', e)
