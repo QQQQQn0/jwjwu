@@ -1803,6 +1803,26 @@ def is_chat_admin(chat_id, user_id):
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         return False
 
+def _guard_moderation_target(msg, target):
+    """يمنع أوامر الحظر والكتم والطرد على مالك المجموعة أو مشرفيها."""
+    try:
+        member = bot.get_chat_member(msg.chat.id, target.id)
+    except Exception as exc:
+        reply_rich_text(
+            msg,
+            f'{ce('warn')} تعذر التحقق من رتبة العضو؛ لم يتم تنفيذ الأمر.\nالسبب: `{esc(str(exc))}`',
+            parse_mode='MarkdownV2'
+        )
+        return False
+    if member.status in ('administrator', 'creator'):
+        reply_rich_text(
+            msg,
+            f'{ce('shield')} لا يمكن تنفيذ هذا الأمر على مالك المجموعة أو أحد المشرفين.',
+            parse_mode='MarkdownV2'
+        )
+        return False
+    return True
+
 def is_developer(user_id):
     return user_id in DEVELOPER_IDS
 _EXPLICIT_KEYWORDS = ('porn', 'pornhub', 'xvideos', 'xnxx', 'xxx', 'nsfw', 'hentai', 'nude', 'naked', 'sex tape', 'sextape', 'سكس', 'بورن', 'اباحي', 'إباحي', 'اباحية', 'إباحية', 'جنس', 'عاري', 'عاريه', 'عارية', 'افلام سكس', 'أفلام سكس', 'مقاطع سكس', 'فيديو سكس', 'نيك', 'منيوك')
@@ -3550,7 +3570,7 @@ def download_media(video_url, media_type='mp3', quality=720, progress_cb=None, d
     debug_cb: بيتمرر لـ yt-dlp عشان يبلّغ بتوقيت كل محاولة تحميل."""
     source_errors = []
     start_ts = time.time()
-    per_source_limit = 180 if media_type == 'mp4' else 100
+    per_source_limit = 300 if media_type == 'mp4' else 240
     cached = _DOWNLOAD_CACHE.get((video_url, media_type))
     if cached:
         cached_path = cached[0]
@@ -3857,6 +3877,8 @@ def cmd_mute(msg):
     t = require_target(msg)
     if not t:
         return
+    if not _guard_moderation_target(msg, t):
+        return
     try:
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         bot.restrict_chat_member(msg.chat.id, t.id, can_send_messages=False)
@@ -3890,6 +3912,8 @@ def cmd_unmute(msg):
     t = require_target(msg)
     if not t:
         return
+    if not _guard_moderation_target(msg, t):
+        return
     try:
         bot.restrict_chat_member(msg.chat.id, t.id, can_send_messages=True, can_send_media_messages=True, can_send_other_messages=True, can_add_web_page_previews=True)
         _remove_group_record('muted_log', msg.chat.id, t.id)
@@ -3905,6 +3929,8 @@ def cmd_restrict(msg):
     t = require_target(msg)
     if not t:
         return
+    if not _guard_moderation_target(msg, t):
+        return
     try:
         bot.restrict_chat_member(msg.chat.id, t.id, can_send_messages=True, can_send_media_messages=False, can_send_other_messages=False, can_add_web_page_previews=False)
         reply_rich_text(msg, f'{ce('no_entry')} تم تقييد *{esc(t.first_name)}*\\.', parse_mode='MarkdownV2')
@@ -3917,6 +3943,8 @@ def cmd_ban(msg):
         return
     t = require_target(msg)
     if not t:
+        return
+    if not _guard_moderation_target(msg, t):
         return
     try:
         bot.ban_chat_member(msg.chat.id, t.id)
@@ -4004,6 +4032,8 @@ def cmd_kick(msg):
         return
     t = require_target(msg)
     if not t:
+        return
+    if not _guard_moderation_target(msg, t):
         return
     try:
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
