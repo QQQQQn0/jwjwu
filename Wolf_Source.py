@@ -2164,9 +2164,21 @@ def send_welcome(message):
 def callback_owner_raoi(call):
     answer_callback_no_emoji(call.id, 'Raoi')
 
+WELCOME_REPLY_ACTIONS = {
+    'لتنصيب بوت مماثل': 'install',
+    'أوامر ميوزك': 'music',
+    'اوامر ميوزك': 'music',
+    'أوامر الحماية': 'protection',
+    'اوامر الحماية': 'protection',
+    'المطور': 'developer',
+    'قناة البوت': 'channel',
+    'add me to your groups': 'add_group',
+}
+
 def _welcome_reply_action(text):
-    # Legacy welcome-reply handler is inactive with the restored original welcome keyboard.
-    return None
+    normalized = remove_emojis_text(str(text or ''))
+    normalized = normalized.replace('️', '').replace('\u200d', '').strip().casefold()
+    return WELCOME_REPLY_ACTIONS.get(normalized)
 
 @bot.message_handler(func=lambda m: bool(m.text) and _welcome_reply_action(m.text) is not None, content_types=['text'])
 def handle_welcome_reply_button(message):
