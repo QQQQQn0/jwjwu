@@ -177,6 +177,8 @@ if CHILD_CONFIG_FILE and os.path.exists(CHILD_CONFIG_FILE):
         print(f'🤖 شغّال كبوت فرعي مستقل — الهوية: {BOT_DISPLAY_NAME}')
     except Exception as _e:
         print(f'⚠️ فشل تحميل إعدادات البوت الفرعي: {_e}')
+DEVELOPER_USERNAME = 'cv3zw'
+DEVELOPER_URL = 'https://t.me/cv3zw'
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 try:
     BOT_USERNAME = bot.get_me().username
@@ -2135,29 +2137,41 @@ def send_welcome(message):
         return
     if message.chat.type == 'private' and force_sub_wall(message):
         return
-    caption = '◂ ID : 1736915282\n◂ Name : - Raoi\n◂ User : @cv3zw'
-    mk = types.InlineKeyboardMarkup(row_width=2)
-    mk.row(gbtn('SG SOURCE ↗', 'arrow_next', url=SOURCE_CHANNEL_URL))
-    mk.row(
-        gbtn('- Raoi', 'person_ok', callback_data='owner_raoi'),
-        gbtn('اضفني ➕', 'airplane', url='tg://user?id=1736915282')
-    )
-    try:
-        if os.path.exists(OWNER_PHOTO_URL) and os.path.getsize(OWNER_PHOTO_URL) > 0:
-            with open(OWNER_PHOTO_URL, 'rb') as photo_file:
-                bot.send_photo(message.chat.id, photo_file, caption=caption, reply_markup=mk, reply_to_message_id=message.message_id)
-        elif WELCOME_IMAGE_URL:
-            bot.send_photo(message.chat.id, WELCOME_IMAGE_URL, caption=caption, reply_markup=mk, reply_to_message_id=message.message_id)
-        else:
-            bot.send_message(message.chat.id, caption, reply_markup=mk, reply_to_message_id=message.message_id)
-        if message.chat.type == 'private':
-            send_main_reply_keyboard(message.chat.id)
-    except Exception as exc:
-        log_err('send_welcome_profile', exc)
-        try:
-            bot.send_message(message.chat.id, caption, reply_markup=mk, reply_to_message_id=message.message_id)
-        except Exception as fallback_exc:
-            log_err('send_welcome_profile_fallback', fallback_exc)
+
+    # رجوع رسالة الترحيب الأصلية بأزرار Rich، ورابط المطور يفتح حسابه مباشرة.
+    welcome_html = start_welcome_html() + start_rich_buttons_html()
+    sent = False
+    if ENABLE_RICH_MESSAGES:
+        sent = bool(send_rich_message(
+            message.chat.id,
+            welcome_html,
+            reply_to_message_id=message.message_id
+        ))
+
+    if not sent:
+        # نسخة احتياطية عادية بنفس الروابط الأساسية إذا تعذرت رسالة Rich.
+        mk = types.InlineKeyboardMarkup(row_width=2)
+        if BUY_BOT_URL:
+            mk.row(gbtn('التنصيب', 'diamond_ok', url=BUY_BOT_URL))
+        mk.row(gbtn('أوامر الميوزك', 'music_note', callback_data='start_play'))
+        dev_buttons = []
+        if DEVELOPER_URL:
+            dev_buttons.append(gbtn('المطور', 'person_ok', url='https://t.me/cv3zw'))
+        if SOURCE_CHANNEL_URL:
+            dev_buttons.append(gbtn('قناة البوت', 'arrow_next', url=SOURCE_CHANNEL_URL))
+        if dev_buttons:
+            mk.row(*dev_buttons)
+        mk.row(gbtn('اضفني للمجموعة', 'airplane', url=f'https://t.me/{BOT_USERNAME}?startgroup=true'))
+        send_rich_text(
+            message.chat.id,
+            start_welcome_html(),
+            parse_mode='HTML',
+            reply_markup=mk,
+            reply_to_message_id=message.message_id
+        )
+
+    if message.chat.type == 'private':
+        send_main_reply_keyboard(message.chat.id)
 
 @bot.callback_query_handler(func=lambda call: call.data == 'owner_raoi')
 def callback_owner_raoi(call):
