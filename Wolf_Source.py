@@ -7738,7 +7738,7 @@ def generate_now_playing_animation(title: str, duration_str: str, requester: str
     """GIF loop لكارت التشغيل مع وهج نابض حول غلاف الأغنية."""
     try:
         from PIL import Image, ImageDraw, ImageFilter
-        import io
+        import io, math
         base = generate_now_playing_image(title, duration_str, requester, thumbnail_url, avatar_bytes)
         if not base:
             return None
