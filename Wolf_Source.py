@@ -4139,7 +4139,7 @@ def cmd_id(msg):
     except (TypeError, ValueError, AttributeError):
         message_count = 0
     status = 'Owner 👑' if is_developer(target.id) else 'عضو'
-    if is_group(msg):
+    if is_group(msg) and not is_developer(target.id):
         try:
             member_status = bot.get_chat_member(msg.chat.id, target.id).status
             status = {'creator': 'Owner 👑', 'administrator': 'المشرف', 'member': 'عضو', 'restricted': 'مقيّد', 'left': 'غادر', 'kicked': 'محظور'}.get(member_status, status)
