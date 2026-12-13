@@ -7242,7 +7242,25 @@ def _build_call_video_background(audio_path, thumbnail_url):
         log_err('_build_call_video_background_ffmpeg', e)
     return None
 
-def assistant_play(chat_id, file_path, title='أغنية', thumbnail_url=None):
+def _cleanup_playback_files(info):
+    """يحذف ملفات التشغيل المؤقتة التابعة لمجلد downloads فقط."""
+    if not isinstance(info, dict):
+        return
+    downloads_dir = os.path.realpath(os.path.join(BASE_DIR, 'downloads'))
+    for raw_path in info.get('cleanup_files', []):
+        try:
+            if not raw_path:
+                continue
+            target = os.path.realpath(os.fspath(raw_path))
+            if os.path.commonpath((downloads_dir, target)) != downloads_dir:
+                continue
+            if os.path.isfile(target):
+                os.remove(target)
+                logger.info('PLAYBACK_CLEANUP | removed %s', os.path.basename(target))
+        except Exception as e:
+            log_err('cleanup_playback_file', e)
+
+def assistant_play(chat_id, file_path, title='أغنية', thumbnail_url=None, cleanup_source=True):
     """يدخل الكول فعليًا ويشغّل الملف الصوتي عن طريق الحساب المساعد.
     لو اتبعتت thumbnail_url (غلاف الأغنية)، بيحاول يحط خلفية فيديو للأغنية
     في الكول العادي بدل ما يبقى صوت بس من غير أي صورة، ولو فشلت المحاولة
@@ -7291,7 +7309,18 @@ def assistant_play(chat_id, file_path, title='أغنية', thumbnail_url=None):
                     time.sleep(1.5 * (attempt + 1))
                     continue
                 raise
-    _NOW_PLAYING[chat_id] = {'title': title, 'file': stream_path, 'paused': False, 'generation': random.randint(1, 2000000000)}
+    cleanup_files = []
+    if cleanup_source:
+        cleanup_files.append(file_path)
+    if stream_path != file_path:
+        cleanup_files.append(stream_path)
+    _NOW_PLAYING[chat_id] = {
+        'title': title,
+        'file': stream_path,
+        'cleanup_files': cleanup_files,
+        'paused': False,
+        'generation': random.randint(1, 2000000000)
+    }
 
 async def _on_assistant_stream_end(chat_id):
     """لما الأغنية تخلص لوحدها (وصلت آخرها من غير أمر إيقاف يدوي):
@@ -7314,6 +7343,8 @@ async def _on_assistant_stream_end(chat_id):
         await _ASSISTANT_CALLS.leave_call(chat_id)
     except Exception as e:
         log_err('_on_assistant_stream_end_leave', e)
+    finally:
+        _cleanup_playback_files(info)
 
 def _auto_next_worker(chat_id, original_msg, title, duration, generation):
     """كانت هنا بتعيد استدعاء _do_play_song بنفس رسالة/كويري الأغنية اللي خلصت،
@@ -7359,6 +7390,7 @@ def assistant_stop(chat_id):
         await _ASSISTANT_CALLS.leave_call(chat_id)
     _run_on_assistant(_s())
     info = _NOW_PLAYING.pop(chat_id, None)
+    _cleanup_playback_files(info)
     panel_id = info.get('panel_msg_id') if info else None
     if panel_id:
         try:
@@ -7881,7 +7913,7 @@ def _play_movie_source(chat_id, user, video_url, title_hint, reply_to_message_id
             log_err('_play_movie_source_build_intro', e)
         if intro_path:
             try:
-                assistant_play(chat_id, intro_path, title=f'{BOT_DISPLAY_NAME or 'البوت'} 🎬')
+                assistant_play(chat_id, intro_path, title=f'{BOT_DISPLAY_NAME or 'البوت'} 🎬', cleanup_source=False)
                 time.sleep(4)
             except Exception as e:
                 log_err('_play_movie_source_play_intro', e)
