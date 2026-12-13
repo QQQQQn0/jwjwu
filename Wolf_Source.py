@@ -7551,10 +7551,10 @@ def play_control_markup(chat_id):
     نفس الأفعال والـ callback_data بتاعة _plain_play_markup بالظبط.
     """
     mk = types.InlineKeyboardMarkup(row_width=2)
-    mk.row(pbtn('استئناف', 'play_btn', callback_data=f'play_resume_{chat_id}'), pbtn('إيقاف مؤقت', 'mute_on', callback_data=f'play_pause_{chat_id}'))
+    mk.row(gbtn('استئناف', 'play_btn', callback_data=f'play_resume_{chat_id}'), pbtn('إيقاف مؤقت', 'mute_on', callback_data=f'play_pause_{chat_id}'))
     mk.row(pbtn('إعادة', 'loading', callback_data=f'play_replay_{chat_id}'))
     mk.row(pbtn('رجوع 15 ث', 'pack_left', callback_data=f'play_back_{chat_id}'), pbtn('تقديم 15 ث', 'arrow_r', callback_data=f'play_fwd_{chat_id}'))
-    mk.row(pbtn('إيقاف التشغيل', 'ban_on', callback_data=f'play_stop_{chat_id}'))
+    mk.row(dbtn('إيقاف التشغيل', 'ban_on', callback_data=f'play_stop_{chat_id}', style='danger'))
     return mk
 
 def generate_now_playing_image(title: str, duration_str: str, requester: str, thumbnail_url: str | None=None, avatar_bytes: bytes | None=None) -> bytes | None:
@@ -7734,6 +7734,34 @@ def generate_now_playing_image(title: str, duration_str: str, requester: str, th
         log_err('generate_now_playing_image', ex)
         return None
 
+def generate_now_playing_animation(title: str, duration_str: str, requester: str, thumbnail_url=None, avatar_bytes=None):
+    """GIF loop لكارت التشغيل مع وهج نابض حول غلاف الأغنية."""
+    try:
+        from PIL import Image, ImageDraw, ImageFilter
+        import io
+        base = generate_now_playing_image(title, duration_str, requester, thumbnail_url, avatar_bytes)
+        if not base:
+            return None
+        original = Image.open(io.BytesIO(base)).convert('RGB')
+        frames = []
+        for frame_no in range(12):
+            frame = original.copy().convert('RGBA')
+            glow = Image.new('RGBA', frame.size, (0, 0, 0, 0))
+            gd = ImageDraw.Draw(glow)
+            pulse = 0.5 + 0.5 * math.sin(frame_no * math.pi / 6)
+            alpha = int(75 + 150 * pulse)
+            gd.rounded_rectangle((27, 52, 407, 427), radius=18, outline=(72, 150, 255, alpha), width=8)
+            glow = glow.filter(ImageFilter.GaussianBlur(9))
+            frame = Image.alpha_composite(frame, glow)
+            ImageDraw.Draw(frame).rounded_rectangle((32, 57, 402, 422), radius=14, outline=(100, 175, 255, min(255, alpha + 30)), width=3)
+            frames.append(frame.convert('P', palette=Image.Palette.ADAPTIVE))
+        out = io.BytesIO()
+        frames[0].save(out, format='GIF', save_all=True, append_images=frames[1:], duration=110, loop=0, optimize=True, disposal=2)
+        return out.getvalue()
+    except Exception as ex:
+        log_err('generate_now_playing_animation', ex)
+        return None
+
 def _plain_play_markup(chat_id):
     """لوحة تحكم التشغيل — أزرار عادية 100% (من غير icon_custom_emoji_id ومن
     غير style ملوّن)، بإيموجي نص عادي بسيط جوه كل زرار بدل الإيموجي المميزة،
@@ -7746,10 +7774,13 @@ def _plain_play_markup(chat_id):
     return mk
 
 def play_control_rich_html(chat_id):
-    """أزرار تحكم الأغنية بستايل تجربه.py بالظبط (sendRichMessage + tg-button-row +
-    tg-button) — نفس الأزرار المستخدمة في play_control_markup، كصفوف أزرار
-    كبيرة زي أزرار رسالة الويلكم الخاص بالحرف، كلها بلون أزرق (primary) موحّد."""
-    rows = ['<tg-button-row>' + rich_button_html('استئناف', callback_data=f'play_resume_{chat_id}', style='primary', emoji_html=rce('play_btn')) + rich_button_html('إيقاف مؤقت', callback_data=f'play_pause_{chat_id}', style='primary', emoji_html=rce('mute_on')) + '</tg-button-row>', f'<tg-button-row>{rich_button_html('إعادة', callback_data=f'play_replay_{chat_id}', style='primary', emoji_html=rce('loading'))}</tg-button-row>', '<tg-button-row>' + rich_button_html('رجوع 15 ث', callback_data=f'play_back_{chat_id}', style='primary', emoji_html=rce('pack_left')) + rich_button_html('تقديم 15 ث', callback_data=f'play_fwd_{chat_id}', style='primary', emoji_html=rce('arrow_r')) + '</tg-button-row>', f'<tg-button-row>{rich_button_html('إيقاف التشغيل', callback_data=f'play_stop_{chat_id}', style='primary', emoji_html=rce('ban_on'))}</tg-button-row>']
+    """ألوان مختلفة لأزرار التحكم فقط."""
+    rows = [
+        '<tg-button-row>' + rich_button_html('استئناف', callback_data=f'play_resume_{chat_id}', style='success', emoji_html=rce('play_btn')) + rich_button_html('إيقاف مؤقت', callback_data=f'play_pause_{chat_id}', style='primary', emoji_html=rce('mute_on')) + '</tg-button-row>',
+        f'<tg-button-row>{rich_button_html('إعادة', callback_data=f'play_replay_{chat_id}', style='primary', emoji_html=rce('loading'))}</tg-button-row>',
+        '<tg-button-row>' + rich_button_html('رجوع 15 ث', callback_data=f'play_back_{chat_id}', style='primary', emoji_html=rce('pack_left')) + rich_button_html('تقديم 15 ث', callback_data=f'play_fwd_{chat_id}', style='primary', emoji_html=rce('arrow_r')) + '</tg-button-row>',
+        f'<tg-button-row>{rich_button_html('إيقاف التشغيل', callback_data=f'play_stop_{chat_id}', style='danger', emoji_html=rce('ban_on'))}</tg-button-row>'
+    ]
     return ''.join(rows)
 
 def _send_now_playing_panel(chat_id, title, duration_seconds, requester_name, thumbnail_url=None, requester_id=None, media_kind=None):
@@ -7791,13 +7822,26 @@ def _send_now_playing_panel(chat_id, title, duration_seconds, requester_name, th
             # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
             log_err('_send_now_playing_panel_avatar', e)
     img_bytes = None
+    gif_bytes = None
+    try:
+        gif_bytes = generate_now_playing_animation(title, duration_str, requester_name, thumbnail_url, avatar_bytes=avatar_bytes)
+    except Exception as e:
+        log_err('_send_now_playing_panel_animation', e)
     try:
         img_bytes = generate_now_playing_image(title, duration_str, requester_name, thumbnail_url, avatar_bytes=avatar_bytes)
     except Exception as e:
         log_err('_send_now_playing_panel_image', e)
     panel_msg_id = None
     photo_msg_id = None
-    if img_bytes:
+    if gif_bytes:
+        try:
+            gif_io = io.BytesIO(gif_bytes)
+            gif_io.name = 'now_playing.gif'
+            sent = send_rich_media_animation(chat_id, gif_io, caption=caption, reply_markup=play_control_markup(chat_id), parse_mode='HTML')
+            panel_msg_id = getattr(sent, 'message_id', None)
+        except Exception as e:
+            log_err('_send_now_playing_panel_animation_send', e)
+    if not panel_msg_id and img_bytes:
         try:
             combined_html = '<img src="tg://photo?id=cover"/>\n\n' + caption + buttons_html
             panel_msg_id = send_rich_message_with_photo(chat_id, combined_html, img_bytes, media_id='cover')
