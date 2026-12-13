@@ -7386,32 +7386,36 @@ def assistant_replay(chat_id):
         return
     from pytgcalls.types import MediaStream
 
+    calls = _ASSISTANT2_CALLS if info.get('assistant_slot') == 'channel' else _ASSISTANT_CALLS
     async def _replay():
-        await _ASSISTANT_CALLS.play(chat_id, MediaStream(info['file']))
+        await calls.play(chat_id, MediaStream(info['file']))
     _run_on_assistant(_replay())
     info['paused'] = False
 
 def assistant_pause(chat_id):
-
+    info = _NOW_PLAYING.get(chat_id) or {}
+    calls = _ASSISTANT2_CALLS if info.get('assistant_slot') == 'channel' else _ASSISTANT_CALLS
     async def _p():
-        await _ASSISTANT_CALLS.pause(chat_id)
+        await calls.pause(chat_id)
     _run_on_assistant(_p())
     if chat_id in _NOW_PLAYING:
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         _NOW_PLAYING[chat_id]['paused'] = True
 
 def assistant_resume(chat_id):
-
+    info = _NOW_PLAYING.get(chat_id) or {}
+    calls = _ASSISTANT2_CALLS if info.get('assistant_slot') == 'channel' else _ASSISTANT_CALLS
     async def _r():
-        await _ASSISTANT_CALLS.resume(chat_id)
+        await calls.resume(chat_id)
     _run_on_assistant(_r())
     if chat_id in _NOW_PLAYING:
         _NOW_PLAYING[chat_id]['paused'] = False
 
 def assistant_stop(chat_id):
-
+    info_before_stop = _NOW_PLAYING.get(chat_id) or {}
+    calls = _ASSISTANT2_CALLS if info_before_stop.get('assistant_slot') == 'channel' else _ASSISTANT_CALLS
     async def _s():
-        await _ASSISTANT_CALLS.leave_call(chat_id)
+        await calls.leave_call(chat_id)
     _run_on_assistant(_s())
     info = _NOW_PLAYING.pop(chat_id, None)
     _cleanup_playback_files(info)
@@ -7435,12 +7439,13 @@ def assistant_seek(chat_id, seconds_delta):
     if not info:
         return
 
+    calls = _ASSISTANT2_CALLS if info.get('assistant_slot') == 'channel' else _ASSISTANT_CALLS
     async def _seek():
         try:
-            await _ASSISTANT_CALLS.seek(chat_id, seconds_delta)
+            await calls.seek(chat_id, seconds_delta)
         except Exception:
             from pytgcalls.types import MediaStream
-            await _ASSISTANT_CALLS.play(chat_id, MediaStream(info['file']))
+            await calls.play(chat_id, MediaStream(info['file']))
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     _run_on_assistant(_seek())
 
