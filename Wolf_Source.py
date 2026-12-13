@@ -10882,7 +10882,19 @@ def send_feature_content(chat_id, key):
         elif t == 'photo':
             send_rich_media_photo(chat_id, result['content'], caption=result.get('caption', '') + hint, reply_markup=kb)
         elif t == 'audio':
-            send_rich_media_audio(chat_id, result['content'], caption=result.get('caption', '') + hint, reply_markup=kb)
+            audio_source = result['content']
+            if isinstance(audio_source, str) and audio_source.startswith(('http://', 'https://')):
+                audio_response = requests.get(
+                    audio_source,
+                    headers={'User-Agent': 'Mozilla/5.0'},
+                    timeout=(15, 90),
+                )
+                audio_response.raise_for_status()
+                if not audio_response.content:
+                    raise RuntimeError('ملف التلاوة فارغ')
+                audio_source = io.BytesIO(audio_response.content)
+                audio_source.name = 'quran_recitation.mp3'
+            send_rich_media_audio(chat_id, audio_source, caption=result.get('caption', '') + hint, reply_markup=kb)
         elif t == 'video':
             # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
             send_rich_media_video(chat_id, result['content'], caption=result.get('caption', '') + hint, reply_markup=kb)
