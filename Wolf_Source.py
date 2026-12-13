@@ -171,6 +171,22 @@ def _is_group_command_text(text):
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     return value.startswith('/') or any((value == x.strip() or value.startswith(x) for x in _ADMIN_COMMAND_PREFIXES))
 
+# عدّاد رسائل دائم لكل مستخدم؛ يُحدّث قبل تنفيذ أوامر البوت.
+@bot.message_handler(func=lambda m: bool(getattr(m, 'from_user', None)) and not getattr(m.from_user, 'is_bot', False),
+                     content_types=['text', 'audio', 'document', 'photo', 'sticker', 'video', 'video_note', 'voice', 'contact', 'location', 'venue', 'animation', 'dice', 'game', 'poll'])
+def _track_user_message_count(msg):
+    try:
+        uid = str(msg.from_user.id)
+        def _inc(data):
+            counts = data.setdefault('user_message_counts', {})
+            try:
+                counts[uid] = int(counts.get(uid, 0)) + 1
+            except (TypeError, ValueError):
+                counts[uid] = 1
+        update_admin_data(_inc)
+    except Exception as exc:
+        logger.warning('MESSAGE_COUNT | تعذر تحديث عداد الرسائل: %s', exc)
+
 @bot.message_handler(func=lambda m: bool(m.text) and m.chat.type in ('group', 'supergroup') and _is_group_command_text(m.text), content_types=['text'])
 def _admin_gate_for_group_commands(msg):
     public_music = re.match('^/?(?:يوت|يوتيوب|شغل|تشغيل|فيديو|تشغيل_فيديو)(?:@[A-Za-z0-9_]+)?(?:\\s|$)', (msg.text or '').strip(), re.I)
@@ -4107,36 +4123,56 @@ def cmd_unlock_group(msg):
     except Exception as e:
         reply_rich_text(msg, f'{ce('warn')} تعذر: `{esc(str(e))}`', parse_mode='MarkdownV2')
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ايدي', 'الايدي', 'معرفي', 'آيدي'))
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ا', 'ايدي', 'الايدي', 'معرفي', 'آيدي'))
 def cmd_id(msg):
-    target = msg.reply_to_message.from_user if msg.reply_to_message else msg.from_user
-    first_name = (getattr(target, 'first_name', '') or '').strip()
-    last_name = (getattr(target, 'last_name', '') or '').strip()
-    full_name = (first_name + ' ' + last_name).strip() or 'غير متوفر'
+    target = msg.reply_to_message.from_user if msg.reply_to_message and msg.reply_to_message.from_user else msg.from_user
+    if not target:
+        return
     username = getattr(target, 'username', None)
-    language = getattr(target, 'language_code', None) or 'غير متوفر'
-    premium = 'نعم' if getattr(target, 'is_premium', False) else 'لا'
-    bot_flag = 'نعم' if getattr(target, 'is_bot', False) else 'لا'
-    username_text = '@' + username if username else 'بدون يوزر'
+    username_text = '@' + username if username else 'لا يوجد'
+    count_data = load_admin_data().get('user_message_counts', {})
+    try:
+        message_count = int(count_data.get(str(target.id), 0))
+    except (TypeError, ValueError, AttributeError):
+        message_count = 0
+    status = 'Owner 👑' if is_developer(target.id) else 'عضو'
+    if is_group(msg):
+        try:
+            member_status = bot.get_chat_member(msg.chat.id, target.id).status
+            status = {'creator': 'Owner 👑', 'administrator': 'المشرف', 'member': 'عضو', 'restricted': 'مقيّد', 'left': 'غادر', 'kicked': 'محظور'}.get(member_status, status)
+        except Exception:
+            pass
+    # #game هو مرادف إضافي لعدد الرسائل حسب طلب المستخدم.
     caption = (
-        f"{ce('info_box')} *معلومات الحساب*\\n"
-        f"🆔 *الآيدي:* `{target.id}`\\n"
-        f"👤 *الاسم الكامل:* {esc(full_name)}\\n"
-        f"🔗 *اليوزر:* {esc(username_text)}\\n"
-        f"{ce('globe2')} *اللغة:* {esc(language)}\\n"
-        f"⭐ *Telegram Premium:* {premium}\\n"
-        f"{ce('robot')} *حساب بوت:* {bot_flag}\\n"
-        f"{ce('chat')} *آيدي المحادثة:* `{msg.chat.id}`"
+        f"˛ 𝗂𝖽. {target.id}\\n"
+        f"˛ 𝗆𝗌𝗀𝗌. {message_count}\\n"
+        f"˛ 𝗌𝗍𝖺𝗌𝗍. {esc(status)}\\n"
+        f"˛ 𝗎𝗌𝖾𝗋. {esc(username_text)}\\n"
+        f"˛ 𝗀𝖺𝗆𝖺. {message_count}"
     )
     try:
         photos = bot.get_user_profile_photos(target.id, limit=1)
         if photos and photos.total_count and photos.photos and photos.photos[0]:
-            avatar = photos.photos[0][-1].file_id
-            bot.send_photo(msg.chat.id, avatar, caption=caption, parse_mode='MarkdownV2', reply_to_message_id=msg.message_id)
+            bot.send_photo(msg.chat.id, photos.photos[0][-1].file_id, caption=caption, reply_to_message_id=msg.message_id)
             return
     except Exception as exc:
         logger.warning('USER_PROFILE_PHOTO | تعذر جلب صورة المستخدم %s: %s', target.id, exc)
-    reply_rich_text(msg, caption, parse_mode='MarkdownV2')
+    reply_rich_text(msg, caption, reply_to_message_id=msg.message_id)
+
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ص', 'صورتي'))
+def cmd_my_photo(msg):
+    target = msg.reply_to_message.from_user if msg.reply_to_message and msg.reply_to_message.from_user else msg.from_user
+    if not target:
+        return
+    try:
+        photos = bot.get_user_profile_photos(target.id, limit=1)
+        if photos and photos.total_count and photos.photos and photos.photos[0]:
+            bot.send_photo(msg.chat.id, photos.photos[0][-1].file_id, reply_to_message_id=msg.message_id)
+        else:
+            reply_rich_text(msg, 'ما عندك صورة حساب ظاهرة.')
+    except Exception as exc:
+        logger.warning('USER_PHOTO | تعذر جلب صورة المستخدم %s: %s', target.id, exc)
+        reply_rich_text(msg, 'تعذر جلب صورة الحساب حالياً.')
 
 @bot.message_handler(func=lambda m: m.text and m.text.strip() == 'المشرفين')
 def cmd_admins(msg):
