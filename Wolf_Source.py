@@ -7474,9 +7474,17 @@ def _assistant_qr_login_worker(uid, chat_id):
         bio.seek(0)
         send_rich_media_photo(chat_id, bio, caption=f'{ce('history')} *امسح الباركود من تيليجرام: الإعدادات ← الأجهزة ← ربط جهاز مكتبي.*', parse_mode='MarkdownV2')
         async def _wait():
-            await qr.wait(timeout=180)
-            return client.session.save()
+            from telethon.errors import SessionPasswordNeededError
+            try:
+                await qr.wait(timeout=180)
+                return client.session.save()
+            except SessionPasswordNeededError:
+                return None
         session_str = _run_on_login_loop(_wait(), timeout=190)
+        if not session_str:
+            ADMIN_STATE[uid] = {'action': 'assistant_2fa', 'client': client, 'phone': ''}
+            send_rich_text(chat_id, f'{ce('lock2')} *الحساب عليه تحقق بخطوتين. ابعت كلمة مرور الحساب هنا لإكمال تسجيل الدخول.*', parse_mode='MarkdownV2')
+            return
         d = load_admin_data()
         d['assistant_session'] = session_str
         phone = ''
