@@ -3125,7 +3125,7 @@ def ytdlp_download(video_url, media_type='mp3', quality=720, known_meta=None, de
             post = []
         ext = 'm4a'
     else:
-        fmt = 'bestvideo[height<=%d][ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=%d][vcodec^=avc1]+bestaudio/bestvideo[height<=%d][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=%d]+bestaudio/best[height<=%d][ext=mp4]/best' % (quality, quality, quality, quality, quality)
+        fmt = 'bestvideo+bestaudio/best'
         post = ['--merge-output-format', 'mp4']
         ext = 'mp4'
     base_core = _ytdlp_cmd() + ['-f', fmt, '-o', out_tmpl, '--no-playlist', '--no-warnings', '--no-progress', '--socket-timeout', '15', '--retries', '2', '--fragment-retries', '2', '--concurrent-fragments', '8'] + post
