@@ -3440,6 +3440,7 @@ def is_allowed_chat(msg):
     return msg.chat.type in ('group', 'supergroup', 'channel')
 
 @bot.message_handler(func=lambda m: bool(m.text) and re.match('^/?(?:يوت|يوتيوب)(?:@[A-Za-z0-9_]+)?(?:\\s+|$)', m.text.strip(), re.I))
+@bot.channel_post_handler(func=lambda m: bool(m.text) and re.match('^/?(?:يوت|يوتيوب)(?:@[A-Za-z0-9_]+)?(?:\\s+|$)', m.text.strip(), re.I))
 def search_youtube(message):
     log_cmd(message, 'youtube_search')
     if not is_allowed_chat(message):
@@ -3476,9 +3477,10 @@ def search_youtube(message):
         reply_rich_text(message, f'{ce('warn')} لا توجد نتائج\\.', parse_mode='MarkdownV2')
         return
     mk = types.InlineKeyboardMarkup(row_width=1)
+    owner_id = message.from_user.id if getattr(message, 'from_user', None) else 0
     for idx, (title, vid) in enumerate(results, start=1):
         short = title[:38] + '…' if len(title) > 38 else title
-        mk.add(dbtn(f'{idx} ‹ {short} ›', 'music2', callback_data=f'ytdl|{vid}|{message.from_user.id}'))
+        mk.add(dbtn(f'{idx} ‹ {short} ›', 'music2', callback_data=f'ytdl|{vid}|{owner_id}'))
     reply_rich_text(message, f'{SEP}\n{ce('music')} *اختر الأغنية:*\n{SEP}', reply_markup=mk, parse_mode='MarkdownV2')
 
 @bot.callback_query_handler(func=lambda c: c.data.startswith('ytdl|'))
@@ -3491,7 +3493,11 @@ def handle_ytdl_pick(call):
     parts = call.data.split('|')
     vid = parts[1]
     owner_id = int(parts[2]) if len(parts) > 2 else None
-    if owner_id is not None and call.from_user.id != owner_id:
+    if owner_id == 0:
+        if call.message.chat.type != 'channel' or not is_chat_admin(call.message.chat.id, call.from_user.id):
+            answer_callback_no_emoji(call.id, '🚫 الاختيار لمشرفي القناة فقط.', show_alert=True)
+            return
+    elif owner_id is not None and call.from_user.id != owner_id:
         answer_callback_no_emoji(call.id, '🚫 الأمر ده لصاحب البحث بس، اكتب يوت وابحث بنفسك.', show_alert=True)
         return
     cid = call.message.chat.id
@@ -8215,6 +8221,7 @@ def cmd_play_ask(msg):
 
 @bot.message_handler(commands=['شغل', 'تشغيل'])
 @bot.message_handler(func=lambda m: m.text and m.text.strip().startswith(('شغل ', 'تشغيل ')))
+@bot.channel_post_handler(func=lambda m: bool(m.text) and re.match('^/?(?:شغل|تشغيل)(?:@[A-Za-z0-9_]+)?(?:\\s+|$)', m.text.strip(), re.I))
 def cmd_play_song(msg):
     log_cmd(msg, '[شغل-search]')
     threading.Thread(target=_do_play_song_search, args=(msg,), daemon=True).start()
@@ -8229,8 +8236,12 @@ def _do_play_song_search(msg):
     if not is_allowed_chat(msg):
         reply_rich_text(msg, f'{ce('ban_on')} *الأمر ده يعمل داخل المجموعات والقنوات فقط\\!*', parse_mode='MarkdownV2')
         return
-    if not is_chat_admin(msg.chat.id, msg.from_user.id):
-        return
+    if msg.chat.type == 'channel':
+        requester = type('ChannelRequester', (), {'id': msg.chat.id, 'first_name': msg.chat.title or 'القناة', 'username': None})()
+    else:
+        requester = msg.from_user
+        if not requester or not is_chat_admin(msg.chat.id, requester.id):
+            return
     raw_text = msg.text.strip()
     query = re.sub('^/?(?:شغل|تشغيل)(?:@[A-Za-z0-9_]+)?(?:\\s+|$)', '', raw_text, count=1, flags=re.I).strip()
     if not query:
@@ -8240,7 +8251,7 @@ def _do_play_song_search(msg):
         reply_explicit_blocked(msg)
         return
     if _is_video_url(query):
-        threading.Thread(target=_play_song_from_url, args=(msg.chat.id, query, msg.from_user, msg.message_id), daemon=True).start()
+        threading.Thread(target=_play_song_from_url, args=(msg.chat.id, query, requester, msg.message_id), daemon=True).start()
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         return
     wait = reply_rich_text(msg, f'{ce('loading')} جاري البحث\\.\\.\\.', parse_mode='MarkdownV2')
@@ -8265,7 +8276,7 @@ def _do_play_song_search(msg):
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     for idx, (title, vid) in enumerate(results, start=1):
         short = title[:38] + '…' if len(title) > 38 else title
-        mk.add(dbtn(f'{idx} ‹ {short} ›', 'music2', callback_data=f'playsel|{vid}|{msg.from_user.id}'))
+        mk.add(dbtn(f'{idx} ‹ {short} ›', 'music2', callback_data=f'playsel|{vid}|{requester.id if msg.chat.type != 'channel' else 0}'))
     reply_rich_text(msg, f'{SEP}\n{ce('music')} *اختر الأغنية للتشغيل في الكول:*\n{SEP}', reply_markup=mk, parse_mode='MarkdownV2')
 
 @bot.callback_query_handler(func=lambda c: c.data.startswith('playsel|'))
@@ -8274,7 +8285,11 @@ def handle_play_selection(call):
     parts = call.data.split('|')
     vid = parts[1]
     owner_id = int(parts[2]) if len(parts) > 2 else None
-    if owner_id is not None and call.from_user.id != owner_id:
+    if owner_id == 0:
+        if call.message.chat.type != 'channel' or not is_chat_admin(call.message.chat.id, call.from_user.id):
+            answer_callback_no_emoji(call.id, '🚫 الاختيار لمشرفي القناة فقط.', show_alert=True)
+            return
+    elif owner_id is not None and call.from_user.id != owner_id:
         answer_callback_no_emoji(call.id, '🚫 الأمر ده لصاحب البحث بس، اكتب شغل وابحث بنفسك.', show_alert=True)
         return
     url = f'https://www.youtube.com/watch?v={vid}'
