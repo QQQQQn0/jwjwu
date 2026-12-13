@@ -8737,13 +8737,12 @@ _TT_FAIL_STATE = {'fails': 0, 'until': 0.0}
 
 def _tt_extract_info(url, download, base_opts=None, timeout_budget=None):
     base_opts = dict(base_opts or {})
+    # Replace any inherited TikTok extractor arguments with the requested settings.
     extractor_args = dict(base_opts.get('extractor_args') or {})
-    tiktok_args = dict(extractor_args.get('tiktok') or {})
-    tiktok_args.update({
-        'api_hostname': 'api22-normal-c-useast2a.tiktokv.com',
-        'app_info': '7351144126450059040',
-    })
-    extractor_args['tiktok'] = tiktok_args
+    extractor_args['tiktok'] = {
+        'api_hostname': 'api16-normal-c-useast1a.tiktokv.com',
+        'app_info': '7355728856979392262',
+    }
     base_opts['extractor_args'] = extractor_args
     if time.time() < _TT_FAIL_STATE['until'] and ('/tag/' in url or '/search' in url or '/discover' in url):
         logger.warning('TikTok extractor temporarily paused after repeated failures: %s', url)
