@@ -7318,7 +7318,7 @@ def assistant_play(chat_id, file_path, title='أغنية', thumbnail_url=None, c
                 last_error = e
                 if _looks_like_ban_error(e):
                     log_err('assistant_play_banned_retry', e)
-                    if _try_auto_unban_assistant(chat_id):
+                    if slot == 'group' and _try_auto_unban_assistant(chat_id):
                         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
                         time.sleep(1.2)
                         try:
