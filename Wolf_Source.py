@@ -87,7 +87,7 @@ SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
 BUY_BOT_URL = 'https://t.me/cv3zw'
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
 WELCOME_IMAGE_URL = 'https://i.ibb.co/nMF2vcxW/IMG-20261205-040806-441.jpg'
-BOT_DISPLAY_NAME = 'Wolf Source'
+BOT_DISPLAY_NAME = 'Bot Music'
 DEVELOPER_PHOTO_URL = ''
 DEVELOPER_IDS = [1736915282]
 ENABLE_RICH_MESSAGES = True
@@ -2109,7 +2109,7 @@ def cb_start_protect(call):
 def start_welcome_html():
     """نص رسالة الترحيب الخاص — من غير أي إيموجي (custom ولا عادية)، بنفس
     شكل الفاصلة النصية المستخدمة في رسالة الترحيب المرجعية."""
-    disp_name = BOT_DISPLAY_NAME or 'Wolf Source'
+    disp_name = BOT_DISPLAY_NAME or 'Bot Music'
     return f'• : اهلا بك في بوت {esc_html(disp_name)}\n\n• : أول بوت يجمع بين الميوزك والحماية\n\n• : يدعم تشغيل الأغاني والفيديو والأفلام في الكول\n\n• : ضيفني لمجموعتك وهحميها واشغلك ميوزك\n\n• : سيتم تفعيل البوت وانضمام المساعد\n\n• : استخدم الأزرار لمعرفة أوامر الاستخدام'
 
 def start_rich_buttons_html():
@@ -2139,7 +2139,7 @@ def send_welcome(message):
     if message.chat.type == 'private':
         if force_sub_wall(message):
             return
-    disp_name = BOT_DISPLAY_NAME or 'Wolf Source'
+    disp_name = BOT_DISPLAY_NAME or 'Bot Music'
     welcome_lines = [f'• : اهلا بك في بوت {esc_html(disp_name)}', '• : أول بوت يجمع بين الميوزك والحماية', '• : يدعم تشغيل الأغاني والفيديو والأفلام في الكول', '• : ضيفني لمجموعتك وهحميها واشغلك ميوزك', '• : سيتم تفعيل البوت وانضمام المساعد', '• : استخدم الأزرار لمعرفة أوامر الاستخدام']
     txt = '\n\n'.join((f'<blockquote><b>{line}</b></blockquote>' for line in welcome_lines))
     mk = types.InlineKeyboardMarkup(row_width=2)
@@ -7825,7 +7825,7 @@ def generate_now_playing_image(title: str, duration_str: str, requester: str, th
         dw2 = tw(duration_str, fn_footer)
         draw.text((TX + TW - dw2, ty), duration_str, font=fn_footer, fill=GRAY)
         ty += 28
-        footer = (BOT_DISPLAY_NAME or 'Wolf Source').upper()
+        footer = (BOT_DISPLAY_NAME or 'Bot Music').upper()
         fw = tw(footer, fn_footer)
         draw.text((TX + (TW - fw) // 2, ty + 4), footer, font=fn_footer, fill=GRAY)
         buf = io.BytesIO()
@@ -8010,7 +8010,7 @@ def _build_bot_intro_clip(duration=4):
     مرة من غير ما يتبني تاني، عشان السرعة. يرجّع مسار الملف لو نجح، أو
     None لو فشل لأي سبب (وفي الحالة دي الفيلم بيتشغل عادي من غير انترو
     من غير ما يوقف حاجة)."""
-    disp_name = BOT_DISPLAY_NAME or 'Wolf Source'
+    disp_name = BOT_DISPLAY_NAME or 'Bot Music'
     cache_key = f'{disp_name}|{WELCOME_IMAGE_URL}'
     cached = _BOT_INTRO_CLIP_CACHE.get(cache_key)
     if cached and os.path.exists(cached) and (os.path.getsize(cached) > 0):
