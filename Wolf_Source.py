@@ -8778,7 +8778,6 @@ def _tt_extract_info_inner(url, download, base_opts=None, timeout_budget=None):
         if timeout_budget is not None and time.time() - start >= timeout_budget:
             break
         opts = dict(base_opts or {})
-        opts.setdefault('cookiefile', 'cookies.txt')
         opts.setdefault('sleep_requests', 2)
         opts.setdefault('max_sleep_interval', 5)
         extractor_args = dict(opts.get('extractor_args') or {})
@@ -8790,8 +8789,12 @@ def _tt_extract_info_inner(url, download, base_opts=None, timeout_budget=None):
         headers = {**_tt_common_headers(), **(opts.get('http_headers') or {})}
         headers.setdefault('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
         opts['http_headers'] = headers
-        if TIKTOK_COOKIES_FILE and os.path.exists(TIKTOK_COOKIES_FILE) and _cookie_file_valid(TIKTOK_COOKIES_FILE):
-            opts.setdefault('cookiefile', TIKTOK_COOKIES_FILE)
+        if TIKTOK_COOKIES_FILE and os.path.isfile(TIKTOK_COOKIES_FILE) and _cookie_file_valid(TIKTOK_COOKIES_FILE):
+            opts['cookiefile'] = TIKTOK_COOKIES_FILE
+        elif os.path.isfile(os.path.join(BASE_DIR, 'cookies.txt')) and _cookie_file_valid(os.path.join(BASE_DIR, 'cookies.txt')):
+            opts['cookiefile'] = os.path.join(BASE_DIR, 'cookies.txt')
+        else:
+            opts.pop('cookiefile', None)
         if host:
             extractor_args = dict(opts.get('extractor_args') or {})
             tiktok_args = dict(extractor_args.get('tiktok') or {})
@@ -8918,14 +8921,14 @@ def _do_tiktok_download(msg, mode, url, status_message):
         os.makedirs(os.path.join(BASE_DIR, 'downloads'), exist_ok=True)
         stamp = hashlib.sha256(f'{msg.chat.id}:{msg.message_id}:{time.time()}'.encode()).hexdigest()[:12]
         outtmpl = os.path.join(BASE_DIR, 'downloads', f'tiktok_{stamp}.%(ext)s')
-        common = {'outtmpl': outtmpl, 'noplaylist': True, 'quiet': True, 'no_warnings': True, 'restrictfilenames': True, 'socket_timeout': 30, 'retries': 2, 'fragment_retries': 2, 'concurrent_fragment_downloads': 4, 'buffersize': 1024 * 64, 'http_chunk_size': 10 * 1024 * 1024}
+        common = {'outtmpl': outtmpl, 'noplaylist': True, 'quiet': True, 'no_warnings': True, 'restrictfilenames': True, 'socket_timeout': 60, 'retries': 5, 'fragment_retries': 5, 'extractor_retries': 3, 'concurrent_fragment_downloads': 2, 'buffersize': 1024 * 64, 'http_chunk_size': 10 * 1024 * 1024}
         if mode == 'audio':
             opts = dict(common)
             opts.update({'format': 'bestaudio/best', 'writethumbnail': False, 'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3', 'preferredquality': '192'}]})
         else:
             opts = dict(common)
             opts.update({'format': 'download_addr/bestvideo[height<=1080]+bestaudio/best[height<=1080]', 'format_sort': ['res:1080', 'fps', 'codec:h264', 'size'], 'merge_output_format': 'mp4'})
-        info = _tt_extract_info(url, download=True, base_opts=opts, timeout_budget=90)
+        info = _tt_extract_info(url, download=True, base_opts=opts, timeout_budget=210)
         if not info:
             return None
         title = (info.get('title') or 'TikTok')[:180]
@@ -9835,7 +9838,10 @@ def _fetch_edit_clip_from_tiktok(overall_deadline):
             listing = _tt_extract_info(tag_url, download=False, base_opts=search_opts, timeout_budget=25)
             if not listing:
                 continue
-            found = [e for e in listing.get('entries') or [] if e and (e.get('id') or e.get('url'))]
+            found = [
+                e for e in listing.get('entries') or []
+                if isinstance(e, dict) and str(e.get('id') or '').isdigit()
+            ]
             if found:
                 entries = found
                 break
@@ -9849,7 +9855,7 @@ def _fetch_edit_clip_from_tiktok(overall_deadline):
     for entry in entries:
         if time.time() >= overall_deadline:
             break
-        vid = str(entry.get('id') or entry.get('url') or '')
+        vid = str(entry.get('id') or '')
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         if not vid or vid in old_ids:
             continue
@@ -9955,9 +9961,8 @@ def _fetch_edit_clip_to_disk(overall_deadline):
     """يجلب فيديو إيدت قصير جاهز للمخزن: تيك توك هو المصدر الأساسي (بحث
     بالهاشتاج)، ولو فشل تمامًا (مفيش نتايج/التحميل اترفض) بيدوّر تلقائيًا
     على مقطع مونتاج من يوتيوب بدل ما نوصل لرسالة فشل للمستخدم."""
-    result = _fetch_edit_clip_from_tiktok(overall_deadline)
-    if result:
-        return result
+    # TikTok hashtag pages currently return malformed/unstable JSON on some
+    # server networks; use the YouTube source for the background edit buffer.
     remaining = overall_deadline - time.time()
     if remaining <= 10:
         return None
