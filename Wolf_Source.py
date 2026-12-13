@@ -3127,9 +3127,9 @@ def ytdlp_download(video_url, media_type='mp3', quality=720, known_meta=None, de
         fmt = 'bestvideo[height<=%d][ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=%d][vcodec^=avc1]+bestaudio/bestvideo[height<=%d][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=%d]+bestaudio/best[height<=%d][ext=mp4]/best' % (quality, quality, quality, quality, quality)
         post = ['--merge-output-format', 'mp4']
         ext = 'mp4'
-    base_core = _ytdlp_cmd() + ['-f', fmt, '-o', out_tmpl, '--no-playlist', '--no-warnings', '--no-progress', '--socket-timeout', '15', '--retries', '2', '--fragment-retries', '2', '--concurrent-fragments', '4'] + post
+    base_core = _ytdlp_cmd() + ['-f', fmt, '-o', out_tmpl, '--no-playlist', '--no-warnings', '--no-progress', '--socket-timeout', '15', '--retries', '2', '--fragment-retries', '2', '--concurrent-fragments', '8'] + post
     if shutil.which('aria2c'):
-        base_core += ['--downloader', 'aria2c', '--downloader-args', 'aria2c:-x 8 -s 8 -k 1M']
+        base_core += ['--downloader', 'aria2c', '--downloader-args', 'aria2c:-x 16 -s 16 -k 1M']
     clients_args = _ytdlp_extractor_args()
     cookies_args = _ytdlp_cookies_args()
 
@@ -7261,6 +7261,8 @@ def ensure_assistant_runtime():
         from telethon.sync import TelegramClient
         from telethon.sessions import StringSession
         from pytgcalls import PyTgCalls
+        if not TELETHON_API_ID or not TELETHON_API_HASH:
+            raise RuntimeError('بيانات Telegram API ناقصة: أضف API_ID و API_HASH من my.telegram.org ثم أعد تشغيل البوت.')
         _ASSISTANT_CLIENT = TelegramClient(StringSession(session_str), TELETHON_API_ID, TELETHON_API_HASH)
         await _ASSISTANT_CLIENT.connect()
         try:
@@ -7564,6 +7566,8 @@ def _run_on_login_loop(coro, timeout=30):
     return fut.result(timeout=timeout)
 
 def assistant_send_code(phone, timeout=25):
+    if not TELETHON_API_ID or not TELETHON_API_HASH:
+        raise RuntimeError('بيانات Telegram API ناقصة: أضف API_ID و API_HASH من my.telegram.org إلى إعدادات البوت الفرعي ثم أعد تشغيله.')
     from telethon import TelegramClient
     from telethon.sessions import StringSession
 
