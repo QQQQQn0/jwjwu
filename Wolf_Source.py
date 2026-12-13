@@ -81,8 +81,8 @@ TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN', '').strip()
 if not TELEGRAM_TOKEN:
     raise RuntimeError('TELEGRAM_TOKEN is required; set it before starting the bot')
 OFFICIAL_BOT_USERNAME = 'X3mhai'
-DEVELOPER_USERNAME = 'xUsernameWolf'
-DEVELOPER_URL = 'https://t.me/xUsernameWolf'
+DEVELOPER_USERNAME = 'cv3zw'
+DEVELOPER_URL = 'https://t.me/cv3zw'
 SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
 BUY_BOT_URL = 'tg://user?id=1736915282'
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
@@ -117,11 +117,33 @@ def _normalize_tg_username_url(raw: str, fallback_url: str) -> str:
     if not val:
         return fallback_url
     return f'https://t.me/{val}'
-OWNER_NAME = 'ڪرآشُ'
-OWNER_USERNAME = 'xUsernameWolf'
-OWNER_BIO = 'البايو الخاص بك يحتوي على رابط لا يمكن عرضه'
-OWNER_CONTACT_URL = f'https://t.me/{OWNER_USERNAME}'
+OWNER_NAME = 'Raoi'
+OWNER_USERNAME = 'cv3zw'
+OWNER_BIO = 'Developer'
+OWNER_CONTACT_URL = 'https://t.me/cv3zw'
 OWNER_PHOTO_URL = os.path.join(BASE_DIR, 'owner_photo.jpg')
+
+def _download_developer_profile_photo():
+    """يحفظ صورة حساب المطور محلياً مرة واحدة لتسريع رسائل الترحيب."""
+    if os.path.exists(OWNER_PHOTO_URL) and os.path.getsize(OWNER_PHOTO_URL) > 0:
+        return
+    try:
+        photos = bot.get_user_profile_photos(1736915282, limit=1)
+        if not photos or not photos.photos or not photos.photos[0]:
+            logger.warning('DEVELOPER_PHOTO | لا توجد صورة متاحة عبر Telegram Bot API')
+            return
+        photo = photos.photos[0][-1]
+        file_info = bot.get_file(photo.file_id)
+        photo_bytes = bot.download_file(file_info.file_path)
+        if not photo_bytes:
+            return
+        temp_path = OWNER_PHOTO_URL + '.tmp'
+        with open(temp_path, 'wb') as photo_file:
+            photo_file.write(photo_bytes)
+        os.replace(temp_path, OWNER_PHOTO_URL)
+        logger.info('DEVELOPER_PHOTO | تم حفظ صورة المطور محلياً')
+    except Exception as exc:
+        logger.warning('DEVELOPER_PHOTO | تعذر حفظ صورة المطور: %s', _redact_sensitive(exc))
 GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY', '').strip()
 TELETHON_API_ID = int(os.environ.get('TELETHON_API_ID', '0') or 0)
 TELETHON_API_HASH = os.environ.get('TELETHON_API_HASH', '').strip()
@@ -2111,52 +2133,35 @@ def start_rich_buttons_html():
 def send_welcome(message):
     if admin_block_check(message):
         return
-    if message.chat.type == 'private':
-        if force_sub_wall(message):
-            return
-    disp_name = BOT_DISPLAY_NAME or 'Wolf Source'
-    welcome_lines = [f'• : اهلا بك في بوت {esc_html(disp_name)}', '• : أول بوت يجمع بين الميوزك والحماية', '• : يدعم تشغيل الأغاني والفيديو والأفلام في الكول', '• : ضيفني لمجموعتك وهحميها واشغلك ميوزك', '• : سيتم تفعيل البوت وانضمام المساعد', '• : استخدم الأزرار لمعرفة أوامر الاستخدام']
-    txt = '\n\n'.join((f'<blockquote><b>{line}</b></blockquote>' for line in welcome_lines))
+    if message.chat.type == 'private' and force_sub_wall(message):
+        return
+    caption = '◂ ID : 1736915282\n◂ Name : - Raoi\n◂ User : @cv3zw'
     mk = types.InlineKeyboardMarkup(row_width=2)
-    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-    if BUY_BOT_URL:
-        mk.row(gbtn('لتنصيب بوت مماثل', 'diamond_ok', url=BUY_BOT_URL))
-    mk.row(gbtn('أوامر ميوزك', 'music_note', callback_data='start_play'))
-    mk.row(gbtn('أوامر الحماية', 'shield', callback_data='start_protect'))
-    dev_row = []
-    if DEVELOPER_URL:
-        dev_row.append(gbtn('المطور', 'person_ok', url=DEVELOPER_URL, style='danger'))
-    if SOURCE_CHANNEL_URL:
-        dev_row.append(gbtn('قناة البوت', 'arrow_next', url=SOURCE_CHANNEL_URL))
-    if dev_row:
-        mk.row(*dev_row)
-    mk.row(gbtn('aDD Me To Your Groups', 'airplane', url=f'https://t.me/{BOT_USERNAME}?startgroup=true'))
+    mk.row(gbtn('SG SOURCE ↗', 'arrow_next', url=SOURCE_CHANNEL_URL))
+    mk.row(
+        gbtn('- Raoi', 'person_ok', callback_data='owner_raoi'),
+        gbtn('اضفني ➕', 'airplane', url='tg://user?id=1736915282')
+    )
     try:
-        if WELCOME_IMAGE_URL:
-            send_rich_media_photo(message.chat.id, _resolve_photo_source(WELCOME_IMAGE_URL), caption=txt, reply_markup=mk, parse_mode='HTML', reply_to_message_id=message.message_id)
-            if message.chat.type == 'private':
-                send_main_reply_keyboard(message.chat.id)
-            return
-    except Exception as e:
-        log_err('send_welcome_photo', e)
-    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-    try:
-        send_rich_text(message.chat.id, txt, reply_markup=mk, parse_mode='HTML', reply_to_message_id=message.message_id)
-    except Exception as e:
-        log_err('send_welcome', e)
+        if os.path.exists(OWNER_PHOTO_URL) and os.path.getsize(OWNER_PHOTO_URL) > 0:
+            with open(OWNER_PHOTO_URL, 'rb') as photo_file:
+                bot.send_photo(message.chat.id, photo_file, caption=caption, reply_markup=mk, reply_to_message_id=message.message_id)
+        elif WELCOME_IMAGE_URL:
+            bot.send_photo(message.chat.id, WELCOME_IMAGE_URL, caption=caption, reply_markup=mk, reply_to_message_id=message.message_id)
+        else:
+            bot.send_message(message.chat.id, caption, reply_markup=mk, reply_to_message_id=message.message_id)
+        if message.chat.type == 'private':
+            send_main_reply_keyboard(message.chat.id)
+    except Exception as exc:
+        log_err('send_welcome_profile', exc)
         try:
-            reply_rich_text(message, txt, reply_markup=mk, parse_mode='HTML')
-        except Exception as e2:
-            log_err('send_welcome_fallback', e2)
-            reply_rich_text(message, txt)
-    if message.chat.type == 'private':
-        send_main_reply_keyboard(message.chat.id)
-WELCOME_REPLY_ACTIONS = {'لتنصيب بوت مماثل': 'install', 'أوامر ميوزك': 'music', 'اوامر ميوزك': 'music', 'أوامر الحماية': 'protection', 'اوامر الحماية': 'protection', 'المطور': 'developer', 'قناة البوت': 'channel', 'add me to your groups': 'add_group'}
+            bot.send_message(message.chat.id, caption, reply_markup=mk, reply_to_message_id=message.message_id)
+        except Exception as fallback_exc:
+            log_err('send_welcome_profile_fallback', fallback_exc)
 
-def _welcome_reply_action(text):
-    normalized = remove_emojis_text(str(text or ''))
-    normalized = normalized.replace('️', '').replace('\u200d', '').strip().casefold()
-    return WELCOME_REPLY_ACTIONS.get(normalized)
+@bot.callback_query_handler(func=lambda call: call.data == 'owner_raoi')
+def callback_owner_raoi(call):
+    answer_callback_no_emoji(call.id, 'Raoi')
 
 @bot.message_handler(func=lambda m: bool(m.text) and _welcome_reply_action(m.text) is not None, content_types=['text'])
 def handle_welcome_reply_button(message):
@@ -10671,6 +10676,13 @@ else:
     logger.warning('⚠️ مفيش ملف كوكيز (cookies.txt) جنب البوت — الفيديوهات المحمية ممكن تترفض')
 load_session_file_on_startup()
 apply_bot_identity_on_startup()
+# ثبّت هوية المطور المطلوبة حتى لا تستبدلها إعدادات قديمة محفوظة.
+DEVELOPER_USERNAME = 'cv3zw'
+DEVELOPER_URL = 'https://t.me/cv3zw'
+OWNER_NAME = 'Raoi'
+OWNER_USERNAME = 'cv3zw'
+OWNER_CONTACT_URL = 'https://t.me/cv3zw'
+threading.Thread(target=_download_developer_profile_photo, daemon=True, name='developer-photo-cache').start()
 load_group_replies_on_startup()
 load_group_ranks_on_startup()
 relaunch_saved_child_bots()
