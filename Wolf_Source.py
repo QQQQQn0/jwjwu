@@ -595,8 +595,8 @@ def handle_admin_state_input(message):
         ident = state.get('identity', {})
         if message.text and message.text.strip() not in ('تخطي', 'skip', '/skip'):
             ident['buy_link'] = message.text.strip()
-        ADMIN_STATE[uid] = {'action': 'setup_api_id', 'identity': ident}
-        reply_rich_text(message, f'\n{ce('check')} *تم\\!*\n\n{ce('num7')} *الخطوة 7 — بيانات الحساب المساعد \\(لتشغيل الأغاني في الكول\\)*\n{ce('lock2')} *ابعت* *API\\_ID* *من* my\\.telegram\\.org\n{ce('bulb')} *أو اكتب* `تخطي` *لو هتضبطها بعدين من حساب المساعد*\n', parse_mode='MarkdownV2')
+        ADMIN_STATE[uid] = {'action': 'setup_assistant_phone', 'identity': ident}
+        reply_rich_text(message, f'\n{ce('check')} *تم\\!*\n\n{ce('num7')} *الخطوة 7 — رقم حساب المساعد* {ce('mail')}\n*ابعت رقم الهاتف بالصيغة الدولية، وبعدها ابعت كود تيليجرام داخل البوت.*\n', parse_mode='MarkdownV2')
         return
     if action == 'setup_api_id':
         ident = state.get('identity', {})
@@ -630,7 +630,7 @@ def handle_admin_state_input(message):
                 return
             ident['assistant_phone'] = cleaned
         ADMIN_STATE[uid] = {'action': 'setup_confirm', 'identity': ident}
-        summary = f'\n{ce('rocket')} *《 ملخّص تنصيب البوت الجديد 》*\n\n{ce('robot')} *البوت:* *@{esc(ident.get('bot_username', '—'))}*\n{ce('sparkles')} *الاسم:* *{esc(ident.get('name', '—'))}*\n{ce('music2')} *كارت الأغاني:* *{('مرفوعة ✅' if ident.get('card_photo') else 'بدون')}*\n{ce('person_add')} *صورة المطور:* *{('مرفوعة ✅' if ident.get('dev_photo') else 'بدون')}*\n{ce('robot')} *يوزر المطور:* *@{esc(ident.get('developer', '—'))}*\n{ce('globe2')} *القناة:* *{esc(ident.get('channel', 'بدون'))}*\n{ce('diamond')} *رابط الشراء:* *{esc(ident.get('buy_link', 'بدون'))}*\n{ce('lock2')} *API\\_ID:* *{esc(ident.get('api_id', 'بدون'))}*\n{ce('lock')} *API\\_HASH:* *{('محفوظ ✅' if ident.get('api_hash') else 'بدون')}*\n{ce('mail')} *رقم المساعد:* *{esc(ident.get('assistant_phone', 'بدون'))}*\n\n{ce('question')} *هل تريد تشغيل وتنصيب البوت ده فعلاً الآن؟*\n'
+        summary = f'\n{ce('rocket')} *《 ملخّص تنصيب البوت الجديد 》*\n\n{ce('robot')} *البوت:* *@{esc(ident.get('bot_username', '—'))}*\n{ce('sparkles')} *الاسم:* *{esc(ident.get('name', '—'))}*\n{ce('music2')} *كارت الأغاني:* *{('مرفوعة ✅' if ident.get('card_photo') else 'بدون')}*\n{ce('person_add')} *صورة المطور:* *{('مرفوعة ✅' if ident.get('dev_photo') else 'بدون')}*\n{ce('robot')} *يوزر المطور:* *@{esc(ident.get('developer', '—'))}*\n{ce('globe2')} *القناة:* *{esc(ident.get('channel', 'بدون'))}*\n{ce('diamond')} *رابط الشراء:* *{esc(ident.get('buy_link', 'بدون'))}*\n{ce('mail')} *رقم المساعد:* *{esc(ident.get('assistant_phone', 'بدون'))}*\n\n{ce('question')} *هل تريد تشغيل وتنصيب البوت ده فعلاً الآن؟*\n'
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         mk2 = types.InlineKeyboardMarkup()
         mk2.row(types.InlineKeyboardButton(text='نعم، نصّب البوت', callback_data='setup_confirm_yes', style='success', icon_custom_emoji_id=CE['check']), types.InlineKeyboardButton(text='لا، إلغاء', callback_data='setup_confirm_no', style='danger', icon_custom_emoji_id=CE['redx']))
