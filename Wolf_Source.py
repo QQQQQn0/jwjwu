@@ -81,15 +81,15 @@ TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN', '').strip()
 if not TELEGRAM_TOKEN:
     raise RuntimeError('TELEGRAM_TOKEN is required; set it before starting the bot')
 OFFICIAL_BOT_USERNAME = 'X3mhai'
-DEVELOPER_USERNAME = 'j49_c'
-DEVELOPER_URL = 'https://t.me/j49_c'
-SOURCE_CHANNEL_URL = 'https://t.me/bshshshkk'
-BUY_BOT_URL = 'https://t.me/j49_c'
+DEVELOPER_USERNAME = 'cv3zw'
+DEVELOPER_URL = 'https://t.me/cv3zw'
+SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
+BUY_BOT_URL = 'https://t.me/cv3zw'
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
 WELCOME_IMAGE_URL = 'https://i.ibb.co/nMF2vcxW/IMG-20261205-040806-441.jpg'
 BOT_DISPLAY_NAME = 'Wolf Source'
 DEVELOPER_PHOTO_URL = ''
-DEVELOPER_IDS = [6812997550]
+DEVELOPER_IDS = [1736915282]
 ENABLE_RICH_MESSAGES = True
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
 PEXELS_API_KEY = os.environ.get('PEXELS_API_KEY', '').strip()
