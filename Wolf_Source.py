@@ -81,9 +81,15 @@ TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN', '').strip()
 if not TELEGRAM_TOKEN:
     raise RuntimeError('TELEGRAM_TOKEN is required; set it before starting the bot')
 OFFICIAL_BOT_USERNAME = 'X3mhai'
+DEVELOPER_USERNAME = 'j49_c'
+DEVELOPER_URL = 'https://t.me/j49_c'
+SOURCE_CHANNEL_URL = 'https://t.me/bshshshkk'
+BUY_BOT_URL = 'https://t.me/j49_c'
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
+WELCOME_IMAGE_URL = 'https://i.ibb.co/nMF2vcxW/IMG-20261205-040806-441.jpg'
 BOT_DISPLAY_NAME = 'Wolf Source'
 DEVELOPER_PHOTO_URL = ''
+DEVELOPER_IDS = [6812997550]
 ENABLE_RICH_MESSAGES = True
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
 PEXELS_API_KEY = os.environ.get('PEXELS_API_KEY', '').strip()
@@ -111,6 +117,11 @@ def _normalize_tg_username_url(raw: str, fallback_url: str) -> str:
     if not val:
         return fallback_url
     return f'https://t.me/{val}'
+OWNER_NAME = 'ڪرآشُ'
+OWNER_USERNAME = 'F_F_6K'
+OWNER_BIO = 'البايو الخاص بك يحتوي على رابط لا يمكن عرضه'
+OWNER_CONTACT_URL = f'https://t.me/{OWNER_USERNAME}'
+OWNER_PHOTO_URL = os.path.join(BASE_DIR, 'owner_photo.jpg')
 GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY', '').strip()
 TELETHON_API_ID = int(os.environ.get('TELETHON_API_ID', '0') or 0)
 TELETHON_API_HASH = os.environ.get('TELETHON_API_HASH', '').strip()
@@ -163,6 +174,7 @@ def _is_group_command_text(text):
 @bot.message_handler(func=lambda m: bool(m.text) and m.chat.type in ('group', 'supergroup') and _is_group_command_text(m.text), content_types=['text'])
 def _admin_gate_for_group_commands(msg):
     public_music = re.match('^/?(?:يوت|يوتيوب|شغل|تشغيل|فيديو|تشغيل_فيديو)(?:@[A-Za-z0-9_]+)?(?:\\s|$)', (msg.text or '').strip(), re.I)
+    if public_music:
         from telebot.handler_backends import ContinueHandling
         return ContinueHandling()
     if is_developer(msg.from_user.id) or is_chat_admin(msg.chat.id, msg.from_user.id):
@@ -583,6 +595,8 @@ def handle_admin_state_input(message):
         ident = state.get('identity', {})
         if message.text and message.text.strip() not in ('تخطي', 'skip', '/skip'):
             ident['buy_link'] = message.text.strip()
+        ADMIN_STATE[uid] = {'action': 'setup_api_id', 'identity': ident}
+        reply_rich_text(message, f'\n{ce('check')} *تم\\!*\n\n{ce('num7')} *الخطوة 7 — بيانات الحساب المساعد \\(لتشغيل الأغاني في الكول\\)*\n{ce('lock2')} *ابعت* *API\\_ID* *من* my\\.telegram\\.org\n{ce('bulb')} *أو اكتب* `تخطي` *لو هتضبطها بعدين من حساب المساعد*\n', parse_mode='MarkdownV2')
         return
     if action == 'setup_api_id':
         ident = state.get('identity', {})
@@ -616,6 +630,7 @@ def handle_admin_state_input(message):
                 return
             ident['assistant_phone'] = cleaned
         ADMIN_STATE[uid] = {'action': 'setup_confirm', 'identity': ident}
+        summary = f'\n{ce('rocket')} *《 ملخّص تنصيب البوت الجديد 》*\n\n{ce('robot')} *البوت:* *@{esc(ident.get('bot_username', '—'))}*\n{ce('sparkles')} *الاسم:* *{esc(ident.get('name', '—'))}*\n{ce('music2')} *كارت الأغاني:* *{('مرفوعة ✅' if ident.get('card_photo') else 'بدون')}*\n{ce('person_add')} *صورة المطور:* *{('مرفوعة ✅' if ident.get('dev_photo') else 'بدون')}*\n{ce('robot')} *يوزر المطور:* *@{esc(ident.get('developer', '—'))}*\n{ce('globe2')} *القناة:* *{esc(ident.get('channel', 'بدون'))}*\n{ce('diamond')} *رابط الشراء:* *{esc(ident.get('buy_link', 'بدون'))}*\n{ce('lock2')} *API\\_ID:* *{esc(ident.get('api_id', 'بدون'))}*\n{ce('lock')} *API\\_HASH:* *{('محفوظ ✅' if ident.get('api_hash') else 'بدون')}*\n{ce('mail')} *رقم المساعد:* *{esc(ident.get('assistant_phone', 'بدون'))}*\n\n{ce('question')} *هل تريد تشغيل وتنصيب البوت ده فعلاً الآن؟*\n'
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         mk2 = types.InlineKeyboardMarkup()
         mk2.row(types.InlineKeyboardButton(text='نعم، نصّب البوت', callback_data='setup_confirm_yes', style='success', icon_custom_emoji_id=CE['check']), types.InlineKeyboardButton(text='لا، إلغاء', callback_data='setup_confirm_no', style='danger', icon_custom_emoji_id=CE['redx']))
@@ -788,7 +803,10 @@ def pbtn(text, key, callback_data=None, url=None):
     """زرار أزرق (primary) بإيموجي مميزة."""
     return dbtn(text, key, callback_data=callback_data, url=url, style='primary')
 
+def gbtn(text, key, callback_data=None, url=None):
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
+    """زرار أخضر (success) بإيموجي مميزة."""
+    return dbtn(text, key, callback_data=callback_data, url=url, style='success')
 
 def rich_button_html(text, callback_data=None, url=None, copy_text=None, style=None, emoji_html=''):
     """Build a RichMessageButton with a catalog custom emoji and an allowed style."""
@@ -2054,9 +2072,47 @@ def start_rich_buttons_html():
 def send_welcome(message):
     if admin_block_check(message):
         return
+    if message.chat.type == 'private':
+        if force_sub_wall(message):
+            return
+    disp_name = BOT_DISPLAY_NAME or 'Wolf Source'
+    welcome_lines = [f'• : اهلا بك في بوت {esc_html(disp_name)}', '• : أول بوت يجمع بين الميوزك والحماية', '• : يدعم تشغيل الأغاني والفيديو والأفلام في الكول', '• : ضيفني لمجموعتك وهحميها واشغلك ميوزك', '• : سيتم تفعيل البوت وانضمام المساعد', '• : استخدم الأزرار لمعرفة أوامر الاستخدام']
+    txt = '\n\n'.join((f'<blockquote><b>{line}</b></blockquote>' for line in welcome_lines))
+    mk = types.InlineKeyboardMarkup(row_width=2)
+    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
+    if BUY_BOT_URL:
+        mk.row(gbtn('لتنصيب بوت مماثل', 'diamond_ok', url=BUY_BOT_URL))
+    mk.row(gbtn('أوامر ميوزك', 'music_note', callback_data='start_play'))
+    mk.row(gbtn('أوامر الحماية', 'shield', callback_data='start_protect'))
+    dev_row = []
+    if DEVELOPER_URL:
+        dev_row.append(gbtn('المطور', 'person_ok', url=DEVELOPER_URL))
+    if SOURCE_CHANNEL_URL:
+        dev_row.append(gbtn('قناة البوت', 'arrow_next', url=SOURCE_CHANNEL_URL))
+    if dev_row:
+        mk.row(*dev_row)
+    mk.row(gbtn('aDD Me To Your Groups', 'airplane', url=f'https://t.me/{BOT_USERNAME}?startgroup=true'))
+    try:
+        if WELCOME_IMAGE_URL:
+            send_rich_media_photo(message.chat.id, _resolve_photo_source(WELCOME_IMAGE_URL), caption=txt, reply_markup=mk, parse_mode='HTML', reply_to_message_id=message.message_id)
+            if message.chat.type == 'private':
+                send_main_reply_keyboard(message.chat.id)
+            return
+    except Exception as e:
+        log_err('send_welcome_photo', e)
+    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
+    try:
+        send_rich_text(message.chat.id, txt, reply_markup=mk, parse_mode='HTML', reply_to_message_id=message.message_id)
+    except Exception as e:
+        log_err('send_welcome', e)
         try:
+            reply_rich_text(message, txt, reply_markup=mk, parse_mode='HTML')
+        except Exception as e2:
+            log_err('send_welcome_fallback', e2)
+            reply_rich_text(message, txt)
     if message.chat.type == 'private':
         send_main_reply_keyboard(message.chat.id)
+WELCOME_REPLY_ACTIONS = {'لتنصيب بوت مماثل': 'install', 'أوامر ميوزك': 'music', 'اوامر ميوزك': 'music', 'أوامر الحماية': 'protection', 'اوامر الحماية': 'protection', 'المطور': 'developer', 'قناة البوت': 'channel', 'add me to your groups': 'add_group'}
 
 def _welcome_reply_action(text):
     normalized = remove_emojis_text(str(text or ''))
@@ -2115,6 +2171,7 @@ def cmd_source(message):
     if BUY_BOT_URL:
         mk.row(gbtn('شراء بوت', 'diamond_ok', url=BUY_BOT_URL))
     if DEVELOPER_URL:
+        mk.row(gbtn('المطور', 'person_ok', url=DEVELOPER_URL))
     try:
         if WELCOME_IMAGE_URL:
             send_rich_media_photo(message.chat.id, _resolve_photo_source(WELCOME_IMAGE_URL), caption=txt, reply_markup=mk, parse_mode='MarkdownV2', reply_to_message_id=message.message_id)
@@ -4020,7 +4077,11 @@ def cmd_unlock_group(msg):
     except Exception as e:
         reply_rich_text(msg, f'{ce('warn')} تعذر: `{esc(str(e))}`', parse_mode='MarkdownV2')
 
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ايدي', 'الايدي', 'معرفي'))
 def cmd_id(msg):
+    target = msg.reply_to_message.from_user if msg.reply_to_message else msg.from_user
+    mention = f'[{esc(target.first_name)}](tg://user?id={target.id})'
+    reply_rich_text(msg, f'{ce('info_box')} *الآيدي:* `{target.id}`\n{ce('eyes')} *الاسم:* {mention}\n{ce('chat')} *آيدي المجموعة:* `{msg.chat.id}`', parse_mode='MarkdownV2')
 
 @bot.message_handler(func=lambda m: m.text and m.text.strip() == 'المشرفين')
 def cmd_admins(msg):
