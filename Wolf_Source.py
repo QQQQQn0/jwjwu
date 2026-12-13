@@ -681,10 +681,6 @@ def handle_admin_state_input(message):
         reply_rich_text(message, f'{ce('bulb')} *استخدم الأزرار فوق للتأكيد أو الإلغاء، أو ابعت* /admin *تاني لو الأزرار اتمسحت\\.*', parse_mode='MarkdownV2')
         return
     if action == 'assistant_phone':
-        if not TELETHON_API_ID or not TELETHON_API_HASH:
-            ADMIN_STATE.pop(uid, None)
-            reply_rich_text(message, f'{ce('warn')} *تم تخطي تسجيل الحساب المساعد لأن API\_ID و API\_HASH غير مطلوبين لتشغيل أوامر البوت العادية\\.*\n{ce('info')} *تشغيل الأغاني داخل الكول يحتاج بيانات API، لذلك هذه الميزة متوقفة حالياً، وباقي البوت يعمل بشكل طبيعي\\.*', parse_mode='MarkdownV2')
-            return
         if not message.text:
             return
         raw = message.text.strip()
