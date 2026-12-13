@@ -186,11 +186,14 @@ def _track_user_message_count(msg):
         update_admin_data(_inc)
     except Exception as exc:
         logger.warning('MESSAGE_COUNT | تعذر تحديث عداد الرسائل: %s', exc)
+    from telebot.handler_backends import ContinueHandling
+    return ContinueHandling()
 
 @bot.message_handler(func=lambda m: bool(m.text) and m.chat.type in ('group', 'supergroup') and _is_group_command_text(m.text), content_types=['text'])
 def _admin_gate_for_group_commands(msg):
     public_music = re.match('^/?(?:يوت|يوتيوب|شغل|تشغيل|فيديو|تشغيل_فيديو)(?:@[A-Za-z0-9_]+)?(?:\\s|$)', (msg.text or '').strip(), re.I)
-    if public_music:
+    public_profile = (msg.text or '').strip() in ('ا', 'ايدي', 'الايدي', 'معرفي', 'آيدي', 'ص', 'صورتي')
+    if public_music or public_profile:
         from telebot.handler_backends import ContinueHandling
         return ContinueHandling()
     if is_developer(msg.from_user.id) or is_chat_admin(msg.chat.id, msg.from_user.id):
