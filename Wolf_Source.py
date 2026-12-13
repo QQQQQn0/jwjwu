@@ -8968,7 +8968,8 @@ _TT_FAIL_STATE = {'fails': 0, 'until': 0.0}
 
 def _tt_extract_info(url, download, base_opts=None, timeout_budget=None):
     if time.time() < _TT_FAIL_STATE['until'] and ('/tag/' in url or '/search' in url or '/discover' in url):
-        raise RuntimeError('تيك توك متوقف مؤقتًا بعد فشل متكرر')
+        logger.warning('TikTok extractor temporarily paused after repeated failures: %s', url)
+        return None
     try:
         result = _tt_extract_info_inner(url, download, base_opts, timeout_budget)
         _TT_FAIL_STATE['fails'] = 0
@@ -8979,7 +8980,8 @@ def _tt_extract_info(url, download, base_opts=None, timeout_budget=None):
             _TT_FAIL_STATE['fails'] += 1
             if _TT_FAIL_STATE['fails'] >= 2:
                 _TT_FAIL_STATE['until'] = time.time() + 1800
-        raise
+        logger.warning('TikTok extraction failed; skipping this item: %s', str(exc)[:300])
+        return None
 
 def _tt_extract_info_inner(url, download, base_opts=None, timeout_budget=None):
     """بديل موحّد لـ yt_dlp.YoutubeDL(...).extract_info بيرفع احتمال النجاح:
@@ -9000,7 +9002,9 @@ def _tt_extract_info_inner(url, download, base_opts=None, timeout_budget=None):
             break
         opts = dict(base_opts or {})
         opts.setdefault('cookiefile', 'cookies.txt')
-        opts['http_headers'] = {**_tt_common_headers(), **(opts.get('http_headers') or {})}
+        headers = {**_tt_common_headers(), **(opts.get('http_headers') or {})}
+        headers.setdefault('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
+        opts['http_headers'] = headers
         if TIKTOK_COOKIES_FILE and os.path.exists(TIKTOK_COOKIES_FILE) and _cookie_file_valid(TIKTOK_COOKIES_FILE):
             opts.setdefault('cookiefile', TIKTOK_COOKIES_FILE)
         if host:
@@ -9135,6 +9139,8 @@ def _do_tiktok_download(msg, mode, url, status_message):
             opts = dict(common)
             opts.update({'format': 'download_addr/bestvideo[height<=1080]+bestaudio/best[height<=1080]', 'format_sort': ['res:1080', 'fps', 'codec:h264', 'size'], 'merge_output_format': 'mp4'})
         info = _tt_extract_info(url, download=True, base_opts=opts, timeout_budget=90)
+        if not info:
+            return None
         title = (info.get('title') or 'TikTok')[:180]
         downloads_dir = os.path.join(BASE_DIR, 'downloads')
         ext_priority = ('.mp3',) if mode == 'audio' else ('.mp4',)
@@ -9246,6 +9252,8 @@ def _tt_meme_extract_entries(tags=None, timeout_budget=30):
         url = 'https://www.tiktok.com/tag/' + urllib.parse.quote(tag)
         try:
             info = _tt_extract_info(url, download=False, base_opts=opts, timeout_budget=timeout_budget)
+            if not info:
+                continue
             entries = [e for e in info.get('entries') or [] if e and (e.get('id') or e.get('url'))]
             if entries:
                 return entries
@@ -9268,6 +9276,8 @@ def _tt_meme_download(entry):
     opts = {'outtmpl': outtmpl, 'noplaylist': True, 'quiet': True, 'no_warnings': True, 'restrictfilenames': True, 'socket_timeout': 30, 'retries': 3, 'fragment_retries': 3, 'concurrent_fragment_downloads': 4, 'format': 'download_addr/best[height<=1080]', 'merge_output_format': 'mp4'}
     url = entry.get('webpage_url') or entry.get('url') or f'https://www.tiktok.com/@/video/{vid}'
     info = _tt_extract_info(url, download=True, base_opts=opts, timeout_budget=45)
+    if not info:
+        return None
     title = (info.get('title') or entry.get('title') or 'ميم تيك توك مصري').strip()
     if contains_explicit_content(title) or contains_explicit_content(str(info.get('description') or '')):
         return None
@@ -10036,6 +10046,8 @@ def _fetch_edit_clip_from_tiktok(overall_deadline):
         try:
             tag_url = 'https://www.tiktok.com/tag/' + urllib.parse.quote(tag)
             listing = _tt_extract_info(tag_url, download=False, base_opts=search_opts, timeout_budget=25)
+            if not listing:
+                continue
             found = [e for e in listing.get('entries') or [] if e and (e.get('id') or e.get('url'))]
             if found:
                 entries = found
@@ -10062,6 +10074,8 @@ def _fetch_edit_clip_from_tiktok(overall_deadline):
             url = entry.get('webpage_url') or entry.get('url') or f'https://www.tiktok.com/@/video/{vid}'
             remaining = max(10, overall_deadline - time.time())
             info = _tt_extract_info(url, download=True, base_opts=opts, timeout_budget=min(45, remaining))
+            if not info:
+                continue
             title = (info.get('title') or entry.get('title') or 'TikTok Edit').strip()
             description = str(info.get('description') or '')
             if contains_explicit_content(title) or contains_explicit_content(description):
