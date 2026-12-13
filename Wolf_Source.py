@@ -2145,11 +2145,11 @@ def send_welcome(message):
         gbtn('اضفني ➕', 'airplane', url='tg://user?id=1736915282')
     )
     try:
-        if os.path.exists(OWNER_PHOTO_URL) and os.path.getsize(OWNER_PHOTO_URL) > 0:
+        if WELCOME_IMAGE_URL:
+            bot.send_photo(message.chat.id, WELCOME_IMAGE_URL, caption=caption, reply_markup=mk, reply_to_message_id=message.message_id)
+        elif os.path.exists(OWNER_PHOTO_URL) and os.path.getsize(OWNER_PHOTO_URL) > 0:
             with open(OWNER_PHOTO_URL, 'rb') as photo_file:
                 bot.send_photo(message.chat.id, photo_file, caption=caption, reply_markup=mk, reply_to_message_id=message.message_id)
-        elif WELCOME_IMAGE_URL:
-            bot.send_photo(message.chat.id, WELCOME_IMAGE_URL, caption=caption, reply_markup=mk, reply_to_message_id=message.message_id)
         else:
             bot.send_message(message.chat.id, caption, reply_markup=mk, reply_to_message_id=message.message_id)
         if message.chat.type == 'private':
