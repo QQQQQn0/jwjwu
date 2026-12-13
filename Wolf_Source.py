@@ -4338,11 +4338,36 @@ def cmd_unlock_group(msg):
     except Exception as e:
         reply_rich_text(msg, f'{ce('warn')} تعذر: `{esc(str(e))}`', parse_mode='MarkdownV2')
 
-@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ايدي', 'الايدي', 'معرفي'))
+@bot.message_handler(func=lambda m: m.text and m.text.strip() in ('ايدي', 'الايدي', 'معرفي', 'ا', 'آيدي'))
 def cmd_id(msg):
     target = msg.reply_to_message.from_user if msg.reply_to_message else msg.from_user
-    mention = f'[{esc(target.first_name)}](tg://user?id={target.id})'
-    reply_rich_text(msg, f'{ce('info_box')} *الآيدي:* `{target.id}`\n{ce('eyes')} *الاسم:* {mention}\n{ce('chat')} *آيدي المجموعة:* `{msg.chat.id}`', parse_mode='MarkdownV2')
+    first_name = (getattr(target, 'first_name', '') or '').strip()
+    last_name = (getattr(target, 'last_name', '') or '').strip()
+    full_name = (first_name + ' ' + last_name).strip() or 'غير متوفر'
+    username = getattr(target, 'username', None)
+    language = getattr(target, 'language_code', None) or 'غير متوفر'
+    premium = 'نعم' if getattr(target, 'is_premium', False) else 'لا'
+    bot_flag = 'نعم' if getattr(target, 'is_bot', False) else 'لا'
+    username_text = '@' + username if username else 'بدون يوزر'
+    caption = (
+        f"{ce('info_box')} *معلومات الحساب*\\n"
+        f"{ce('id')} *الآيدي:* `{target.id}`\\n"
+        f"{ce('user')} *الاسم الكامل:* {esc(full_name)}\\n"
+        f"{ce('at')} *اليوزر:* {esc(username_text)}\\n"
+        f"{ce('globe2')} *اللغة:* {esc(language)}\\n"
+        f"{ce('star')} *Telegram Premium:* {premium}\\n"
+        f"{ce('robot')} *حساب بوت:* {bot_flag}\\n"
+        f"{ce('chat')} *آيدي المحادثة:* `{msg.chat.id}`"
+    )
+    try:
+        photos = bot.get_user_profile_photos(target.id, limit=1)
+        if photos and photos.total_count and photos.photos and photos.photos[0]:
+            avatar = photos.photos[0][-1].file_id
+            bot.send_photo(msg.chat.id, avatar, caption=caption, parse_mode='MarkdownV2', reply_to_message_id=msg.message_id)
+            return
+    except Exception as exc:
+        logger.warning('USER_PROFILE_PHOTO | تعذر جلب صورة المستخدم %s: %s', target.id, exc)
+    reply_rich_text(msg, caption, parse_mode='MarkdownV2')
 
 @bot.message_handler(func=lambda m: m.text and m.text.strip() == 'المشرفين')
 def cmd_admins(msg):
