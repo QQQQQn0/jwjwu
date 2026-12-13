@@ -2807,9 +2807,10 @@ def _ytdlp_cookies_args():
         return ['--cookies', _cookies_file]
     return []
 PROXY_URL_ENV = os.environ.get('PROXY_URL', '').strip()
+PROXY_ENABLED = bool(PROXY_URL_ENV)
 PROXY_FILE = os.environ.get('PROXY_FILE', os.path.join(BASE_DIR, 'proxies.txt'))
 PROXY_CACHE_FILE = os.path.join(BASE_DIR, 'proxies_cache.json')
-PROXY_FORCE = os.environ.get('YTDLP_FORCE_PROXY', '').strip() in ('1', 'true', 'yes')
+PROXY_FORCE = PROXY_ENABLED and os.environ.get('YTDLP_FORCE_PROXY', '').strip() in ('1', 'true', 'yes')
 _PROXY_SOURCES = ['https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt', 'https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt', 'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt', 'https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/https.txt', 'https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000&country=all&ssl=all&anonymity=all']
 
 class _ProxyManager:
@@ -3152,6 +3153,9 @@ def ytdlp_download(video_url, media_type='mp3', quality=720, known_meta=None, de
         return proc
 
     def _run_download(cmd, attempts=3):
+        # البروكسي معطّل افتراضياً؛ لا يُستخدم إلا عند ضبط PROXY_URL صراحةً.
+        if not PROXY_ENABLED:
+            return _run_download_inner(cmd, attempts)
         if _PROXY_MGR.prefer_proxy():
             pproc = _try_proxies(cmd)
             if pproc is not None and pproc.returncode == 0:
