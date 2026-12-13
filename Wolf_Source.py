@@ -326,8 +326,6 @@ def handle_admin_state_input(message):
         # وإلا ستفشل getChatMember لكل المستخدمين وتظهر لهم رسالة اشتراك متكررة.
         if btn.get('username') or btn.get('chat_id'):
             target = btn.get('username') or btn.get('chat_id')
-            if isinstance(target, str) and target.startswith('@'):
-                target = target[1:]
             try:
                 bot_member = bot.get_chat_member(target, bot.get_me().id)
                 if getattr(bot_member, 'status', '') not in ('administrator', 'creator'):
@@ -6523,8 +6521,6 @@ def check_force_sub(user_id):
     missing = []
     for channel in chans:
         target = channel.get('username') or channel.get('chat_id')
-        if isinstance(target, str) and target.startswith('@'):
-            target = target[1:]
         try:
             member = bot.get_chat_member(target, int(user_id))
             status = getattr(member, 'status', '')
