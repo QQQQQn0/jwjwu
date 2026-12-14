@@ -9218,7 +9218,7 @@ def _play_tiktok_url(chat_id, url, requested_by, reply_to_message_id=None):
     key = f'{chat_id}:{requested_by.id}'
     with _TIKTOK_LOCK:
         if key in _TIKTOK_ACTIVE:
-            reply_rich_text(chat_id, '⏳ لديك طلب تيك توك قيد التنفيذ بالفعل\\.', parse_mode='MarkdownV2')
+            send_rich_text(chat_id, '⏳ لديك طلب تيك توك قيد التنفيذ بالفعل\\.', parse_mode='MarkdownV2')
             return
         _TIKTOK_ACTIVE.add(key)
 
@@ -9296,7 +9296,7 @@ def _play_tiktok_url(chat_id, url, requested_by, reply_to_message_id=None):
             except Exception:
                 pass
         else:
-            reply_rich_text(chat_id, '🚫 تعذر تشغيل رابط تيك توك حاليًا\\.', parse_mode='MarkdownV2')
+            send_rich_text(chat_id, '🚫 تعذر تشغيل رابط تيك توك حاليًا\\.', parse_mode='MarkdownV2')
     finally:
         if path and not playback_started:
             try:
