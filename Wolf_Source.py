@@ -47,7 +47,7 @@ def log_cb(call, extra=''):
 def _redact_sensitive(value):
     text = str(value)
     text = re.sub('\\b\\d{6,12}:[A-Za-z0-9_-]{30,}\\b', '[REDACTED_BOT_TOKEN]', text)
-    for name in ('TELEGRAM_TOKEN', 'TELETHON_API_HASH', 'GOOGLE_API_KEY', 'GEMINI_API_KEY', 'PEXELS_API_KEY'):
+    for name in ('TELEGRAM_TOKEN', 'TELETHON_API_HASH', 'GOOGLE_API_KEY', 'GEMINI_API_KEY', 'PEXELS_API_KEY', 'PIXABAY_API_KEY'):
         secret = globals().get(name) or os.environ.get(name)
         if isinstance(secret, str) and len(secret) >= 8:
             text = text.replace(secret, '[REDACTED_SECRET]')
@@ -92,8 +92,8 @@ DEVELOPER_PHOTO_URL = ''
 DEVELOPER_IDS = [1736915282]
 ENABLE_RICH_MESSAGES = True
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
-PEXELS_API_KEY = os.environ.get('PEXELS_API_KEY', '').strip()
-logger.info('PEXELS_API_KEY: %s', '✅ متظبط (%d حرف)' % len(PEXELS_API_KEY) if PEXELS_API_KEY else '❌ فاضي — الفيديوهات (Pexels) مش هتشتغل')
+PIXABAY_API_KEY = os.environ.get('PIXABAY_API_KEY', '').strip()
+logger.info('PIXABAY_API_KEY: %s', '✅ متظبط (%d حرف)' % len(PIXABAY_API_KEY) if PIXABAY_API_KEY else '❌ فاضي — فيديوهات Pixabay مش هتشتغل')
 
 def _normalize_tg_username_url(raw: str, fallback_url: str) -> str:
     if not raw:
@@ -10146,26 +10146,41 @@ def feat_book():
     return {'type': 'document', 'content': path, 'caption': f'📚 {title}\n(مؤسسة هنداوي - مجاني وقانوني بالكامل)'}
 _WALLPAPER_TOPICS = ['nature', 'sunset', 'mountains', 'ocean', 'space', 'flowers', 'city night', 'abstract art', 'forest', 'sky clouds']
 
+# Pixabay results are cached in memory only (no media files are saved on disk).
+_PIXABAY_VIDEO_CACHE = {'expires': 0, 'items': []}
+
 def feat_video():
-    if not PEXELS_API_KEY:
-        return {'type': 'text', 'content': '⚠️ ميزة الفيديوهات محتاجة PEXELS_API_KEY متظبط على السيرفر.'}
+    if not PIXABAY_API_KEY:
+        return {'type': 'text', 'content': '⚠️ ميزة الفيديوهات تحتاج PIXABAY_API_KEY مضبوط على السيرفر.'}
     try:
-        # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-        topic = random.choice(_WALLPAPER_TOPICS)
-        page = random.randint(1, 15)
-        r = requests.get('https://api.pexels.com/videos/search', params={'query': topic, 'per_page': 1, 'page': page}, headers={'Authorization': PEXELS_API_KEY}, timeout=20)
-        r.raise_for_status()
-        videos = r.json().get('videos', [])
-        if not videos:
-            return {'type': 'text', 'content': '⚠️ مفيش نتائج دلوقتي، جرب تاني.'}
-        files = sorted(videos[0].get('video_files', []), key=lambda f: f.get('width', 0))
-        best = next((f for f in files if f.get('width', 0) <= 720), files[-1] if files else None)
-        if not best:
-            return {'type': 'text', 'content': '⚠️ مفيش نتائج دلوقتي، جرب تاني.'}
-        return {'type': 'video', 'content': best['link'], 'caption': '🎬 فيديو (مصدر: Pexels - ستوك مجاني)'}
+        now = time.time()
+        cached = _PIXABAY_VIDEO_CACHE
+        if cached['expires'] > now and cached['items']:
+            hit = random.choice(cached['items'])
+        else:
+            topic = random.choice(_WALLPAPER_TOPICS)
+            r = requests.get(
+                'https://pixabay.com/api/videos/',
+                params={'key': PIXABAY_API_KEY, 'q': topic, 'per_page': 20, 'safesearch': 'true'},
+                timeout=15,
+            )
+            r.raise_for_status()
+            hits = r.json().get('hits', [])
+            items = []
+            for item in hits:
+                variants = item.get('videos') or {}
+                video = variants.get('medium') or variants.get('small') or variants.get('large')
+                if video and video.get('url'):
+                    items.append(video['url'])
+            if not items:
+                return {'type': 'text', 'content': '⚠️ ما حصلت فيديوهات بهالموضوع حالياً، جرّب مرة ثانية.'}
+            cached['items'] = items
+            cached['expires'] = now + 24 * 60 * 60
+            hit = random.choice(items)
+        return {'type': 'video', 'content': hit, 'caption': '🎬 فيديو (مصدر: Pixabay - مجاني)'}
     except Exception as e:
-        log_err('feat_video', e)
-        return {'type': 'text', 'content': '⚠️ حصل خطأ في جلب الفيديو، جرب تاني.'}
+        log_err('feat_video_pixabay', e)
+        return {'type': 'text', 'content': '⚠️ حصل خطأ في جلب الفيديو، جرّب مرة ثانية.'}
 _EDIT_FEED_RUNNING = set()
 _EDIT_SUBSCRIBERS_FILE = os.path.join(BASE_DIR, 'edit_feed_subscribers.json')
 
