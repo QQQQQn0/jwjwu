@@ -66,9 +66,9 @@ def log_err(where, e):
 try:
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     import pytgcalls as _ptc_mod
-    logger.info(f'✅ py-tgcalls v{_ptc_mod.__version__} جاهزة — ميزة تشغيل الأغاني/الفيديو في الكول مفعّلة')
+    logger.info(f'✅ py-tgcalls v{_ptc_mod.__version__} جاهزة — ميزة تشغيل الأغاني/الفيديو في الاتصال مفعّلة')
 except Exception as _ptc_err:
-    logger.warning(f"⚠️ py-tgcalls غير متاحة — ميزة 'شغل' في الكول معطلة ({_ptc_err}). ثبّتها بـ: pip install py-tgcalls")
+    logger.warning(f"⚠️ py-tgcalls غير متاحة — ميزة 'شغل' في الاتصال معطلة ({_ptc_err}). ثبّتها بـ: pip install py-tgcalls")
 from telebot import types, util as telebot_util
 import os
 from datetime import datetime
@@ -232,7 +232,7 @@ def handle_admin_state_input(message):
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         ok, err = _try_restore_session_from_message(message)
         if ok:
-            reply_rich_text(message, f'\n{ce('check')} *تم استعادة جلسة المساعد بنجاح\\!* {ce('robot')}\n\n{ce('bolt')} *الحساب المساعد جاهز لتشغيل الأغاني في الكول*\n', parse_mode='MarkdownV2')
+            reply_rich_text(message, f'\n{ce('check')} *تم استعادة جلسة المساعد بنجاح\\!* {ce('robot')}\n\n{ce('bolt')} *الحساب المساعد جاهز لتشغيل الأغاني في الاتصال*\n', parse_mode='MarkdownV2')
             ADMIN_STATE.pop(uid, None)
         else:
             reply_rich_text(message, f'{ce('ban_on')} *فشلت الاستعادة:* `{esc(err)}`', parse_mode='MarkdownV2')
@@ -570,7 +570,7 @@ def handle_admin_state_input(message):
         ident = state.get('identity', {})
         ident['name'] = message.text.strip()
         ADMIN_STATE[uid] = {'action': 'setup_card_photo', 'identity': ident}
-        reply_rich_text(message, f'\n{ce('check')} *تم حفظ الاسم\\!*\n\n{ce('num2')} *الخطوة 2 — ابعت صورة كارت تشغيل الأغاني في الكول* {ce('music2')}\n*\\(الصورة دي هتظهر خلفية لكارت الآن يعزف داخل البوت\\)*\n{ce('bulb')} *أو اكتب* `تخطي` *للتخطي*\n', parse_mode='MarkdownV2')
+        reply_rich_text(message, f'\n{ce('check')} *تم حفظ الاسم\\!*\n\n{ce('num2')} *الخطوة 2 — ابعت صورة كارت تشغيل الأغاني في الاتصال* {ce('music2')}\n*\\(الصورة دي هتظهر خلفية لكارت الآن يعزف داخل البوت\\)*\n{ce('bulb')} *أو اكتب* `تخطي` *للتخطي*\n', parse_mode='MarkdownV2')
         return
     if action == 'setup_card_photo':
         ident = state.get('identity', {})
@@ -628,7 +628,7 @@ def handle_admin_state_input(message):
         if message.text and message.text.strip() not in ('تخطي', 'skip', '/skip'):
             ident['buy_link'] = message.text.strip()
         ADMIN_STATE[uid] = {'action': 'setup_api_id', 'identity': ident}
-        reply_rich_text(message, f'\n{ce('check')} *تم\\!*\n\n{ce('num7')} *الخطوة 7 — بيانات الحساب المساعد \\(لتشغيل الأغاني في الكول\\)*\n{ce('lock2')} *ابعت* *API\\_ID* *من* my\\.telegram\\.org\n{ce('bulb')} *أو اكتب* `تخطي` *لو هتضبطها بعدين من حساب المساعد*\n', parse_mode='MarkdownV2')
+        reply_rich_text(message, f'\n{ce('check')} *تم\\!*\n\n{ce('num7')} *الخطوة 7 — بيانات الحساب المساعد \\(لتشغيل الأغاني في الاتصال\\)*\n{ce('lock2')} *ابعت* *API\\_ID* *من* my\\.telegram\\.org\n{ce('bulb')} *أو اكتب* `تخطي` *لو هتضبطها بعدين من حساب المساعد*\n', parse_mode='MarkdownV2')
         return
     if action == 'setup_api_id':
         ident = state.get('identity', {})
@@ -708,7 +708,7 @@ def handle_admin_state_input(message):
             save_admin_data(d)
             save_session_file(session_str, phone)
             reset_assistant_runtime()
-            reply_rich_text(message, f'{ce('check')} *تم تفعيل الجلسة بنجاح! الحساب المساعد جاهز لتشغيل الأغاني بالكول.*', parse_mode='MarkdownV2')
+            reply_rich_text(message, f'{ce('check')} *تم تفعيل الجلسة بنجاح! الحساب المساعد جاهز لتشغيل الأغاني بالاتصال.*', parse_mode='MarkdownV2')
             ADMIN_STATE.pop(uid, None)
         except Exception as e:
             log_err('assistant_session_string', e)
@@ -772,7 +772,7 @@ def handle_admin_state_input(message):
             save_admin_data(d)
             save_session_file(session_str, st['phone'])
             # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-            reply_rich_text(message, f'\n{ce('check')} *تم تسجيل الدخول بنجاح\\!* {ce('robot')}\n\n{ce('bolt')} *الحساب المساعد جاهز لتشغيل الأغاني في الكول*\n{ce('music')} *اكتب:* `شغل اسم الأغنية` *في أي جروب*\n{ce('history')} *تم حفظ* `session_data.json` *— هيوصلك دلوقتي كملف تقدر تبعته تاني لاستخدام نفس الجلسة فورًا*\n', parse_mode='MarkdownV2')
+            reply_rich_text(message, f'\n{ce('check')} *تم تسجيل الدخول بنجاح\\!* {ce('robot')}\n\n{ce('bolt')} *الحساب المساعد جاهز لتشغيل الأغاني في الاتصال*\n{ce('music')} *اكتب:* `شغل اسم الأغنية` *في أي جروب*\n{ce('history')} *تم حفظ* `session_data.json` *— هيوصلك دلوقتي كملف تقدر تبعته تاني لاستخدام نفس الجلسة فورًا*\n', parse_mode='MarkdownV2')
             ADMIN_STATE.pop(uid, None)
         except NeedsTwoFA:
             ADMIN_STATE[uid] = {**st, 'action': 'assistant_2fa'}
@@ -1906,8 +1906,8 @@ def admin_block_check(msg):
     return False
 
 def _notify_admin_play(chat_id, song_title, via, source_name):
-    """يبعت تنبيه للمطور (DEVELOPER_IDS) كل مرة حد يشغل أغنية في الكول —
-    اسم الجروب + اسم الأغنية + التاريخ + مصدر التشغيل (يوت/كول) ومصدر التحميل."""
+    """يبعت تنبيه للمطور (DEVELOPER_IDS) كل مرة حد يشغل أغنية في الاتصال —
+    اسم الجروب + اسم الأغنية + التاريخ + مصدر التشغيل (يوت/اتصال) ومصدر التحميل."""
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     try:
         chat = bot.get_chat(chat_id)
@@ -2068,7 +2068,8 @@ def edit_to_main_menu(chat_id, message_id):
             return
     safe_edit(chat_id, message_id, MAIN_MENU_TEXT, main_menu_markup())
 ADMIN_TEXT = f'{SEP}\n{ce('cogwheel')} *「 أوامـر الادمـن 」*\n{SEP}\n{ce('trophy')} *إدارة المشرفين:*\n{ce('medal')} *رفع مشرف* — ترقية العضو لمشرف مع اختيار الصلاحيات \\(بالرد\\)\n{ce('medal')} *تنزيل مشرف* — تنزيل المشرف \\(بالرد\\)\n{ce('eyes')} *المشرفين* — عرض قائمة المشرفين\n{ce('robot')} *البوتات* — عرض قائمة البوتات\n{SEP}\n{ce('ribbon')} *الألقاب:*\n{ce('sparkles')} *تعيين لقب \\<اللقب\\>* — تعيين لقب لعضو \\(بالرد\\)\n{ce('trash')} *حذف لقب* — حذف لقب عضو \\(بالرد\\)\n{ce('ribbon')} *لقبي* — عرض لقبك الحالي\n{SEP}\n{ce('graph')} *معلوماتي:*\n{ce('cogwheel')} *صلاحياتي* — عرض صلاحياتك في المجموعة\n{ce('medal')} *رتبتي* — عرض رتبك المخصصة\n{SEP}\n{ce('triangle')} *التحذيرات:*\n{ce('warn')} *تحذير* — تسجيل تحذير للعضو \\(بالرد\\)\n{ce('graph')} *التحذيرات* — عرض تحذيرات العضو \\(بالرد\\)\n{SEP}\n{ce('trash')} *إدارة الرسائل:*\n{ce('trash')} *مسح* — حذف رسالة محددة \\(بالرد\\)\n{ce('trash')} *مسح \\<رقم\\>* — حذف عدد رسائل دفعة واحدة\n{ce('flag_in')} *تثبيت* — تثبيت رسالة \\(بالرد\\)\n{ce('flag_in')} *فض تثبيت* — فض التثبيت\n{SEP}\n{ce('globe2')} *معلومات الجروب* — معلومات المجموعة\n{ce('info_box')} *ايدي / الايدي* — معرفة آيدي العضو والمجموعة\n{SEP}'
-PLAY_TEXT = f'{SEP}\n{ce('music')} *「 أوامـر التشـغيل 」* {ce('lightning')}\n{SEP}\n{ce('music2')} *١\\) يوتيوب — تشغيل وتحميل:*\n{ce('music2')} *شغل \\<اسم الأغنية\\>* — بحث وتشغيل مباشر في الكول\n{ce('music2')} *يوت \\<اسم الأغنية\\>* — بحث وتحميل من يوتيوب\n{ce('play_btn')} *شغل فيلم \\<اسم الفيلم\\>* — بحث وتشغيل فيلم مجاني/ملكية عامة في الكول\n{ce('play_btn')} *تشغيل فيديو \\<اسم أو رابط الفيديو\\>* — تحميل وتشغيل فيديو MP4 في الكول\n{SEP}\n{ce('loading')} *٢\\) تيك توك — تحميل:*\n{ce('play_btn')} *تحميل تيك توك فيديو \\<رابط تيك توك\\>* — تحميل فيديو MP4 بدون علامة مائية إذا وفرها المصدر\n{ce('music2')} *تحميل تيك توك صوت \\<رابط تيك توك\\>* — استخراج الصوت بصيغة MP3\n{SEP}\n{ce('robot')} *٣\\) الحساب المساعد \\(AUTO MUSIC\\):*\n{ce('rocket')} *بيدخل الكول تلقائيًا* عند كل أمر تشغيل — من غير أي تدخل يدوي\n{ce('lock2')} *لو كان محظور/مقيّد فى الجروب*، البوت *يحاول يفك حظره تلقائيًا* بنفسه ويعيد المحاولة\n{ce('triangle')} *لو فشل فك الحظر*، هيوصلك تنبيه واضح بالسبب وطريقة الحل\n{ce('lightning')} *بعد انتهاء الأغنية*، يتم اختيار نتيجة عشوائية أخرى من نفس البحث تلقائيًا\n{SEP}\n{ce('robot')} *٤\\) التحدث التلقائي:*\n{ce('verified')} *تفعيل التحدث التلقائي* — تشغيل وضع المحادثة\n{ce('cross')} *الغاء التحدث التلقائي* — إيقاف وضع المحادثة\n{SEP}'
+PLAY_TEXT = f'{SEP}\n{ce('music')} *「 أوامـر التشـغيل 」* {ce('lightning')}\n{SEP}\n{ce('music2')} *١\\) يوتيوب — تشغيل وتحميل:*\n{ce('music2')} *شغل \\<اسم الأغنية\\>* — بحث وتشغيل مباشر في الاتصال\n{ce('music2')} *يوت \\<اسم الأغنية\\>* — بحث وتحميل من يوتيوب\n{ce('play_btn')} *شغل فيلم \\<اسم الفيلم\\>* — بحث وتشغيل فيلم مجاني/ملكية عامة في الاتصال\n{ce('play_btn')} *تشغيل فيديو \\<اسم أو رابط الفيديو\\>* — تحميل وتشغيل فيديو MP4 في الاتصال\n{SEP}\n{ce('loading')} *٢\\) تيك توك — تحميل:*\n{ce('play_btn')} *تحميل تيك توك فيديو \\<رابط تيك توك\\>* — تحميل فيديو MP4 بدون علامة مائية إذا وفرها المصدر\n{ce('music2')} *شغل \\<رابط تيك توك\\>* — تحميل وتشغيل الصوت مباشرة في الاتصال
+{ce('music2')} *تحميل تيك توك صوت \\<رابط تيك توك\\>* — استخراج الصوت بصيغة MP3\n{SEP}\n{ce('robot')} *٣\\) الحساب المساعد \\(AUTO MUSIC\\):*\n{ce('rocket')} *بيدخل الاتصال تلقائيًا* عند كل أمر تشغيل — من غير أي تدخل يدوي\n{ce('lock2')} *لو كان محظور/مقيّد فى الجروب*، البوت *يحاول يفك حظره تلقائيًا* بنفسه ويعيد المحاولة\n{ce('triangle')} *لو فشل فك الحظر*، هيوصلك تنبيه واضح بالسبب وطريقة الحل\n{ce('lightning')} *بعد انتهاء الأغنية*، يتم اختيار نتيجة عشوائية أخرى من نفس البحث تلقائيًا\n{SEP}\n{ce('robot')} *٤\\) التحدث التلقائي:*\n{ce('verified')} *تفعيل التحدث التلقائي* — تشغيل وضع المحادثة\n{ce('cross')} *الغاء التحدث التلقائي* — إيقاف وضع المحادثة\n{SEP}'
 DEV_TEXT = f'{SEP}\n{ce('diamond')} *「 أوامـر المطوريـن 」*\n{SEP}\n{ce('mail')} *اذاعه \\<نص\\>* — رسالة جماعية \\(للمطور فقط\\)\n{ce('graph')} *إحصائيات* — إحصائيات البوت\n{SEP}'
 PROTECT_TEXT = f'{SEP}\n{ce('shield')} *「 أوامـر الحمايـة 」*\n{SEP}\n{ce('lightning')} *اختر القسم المطلوب من الأزرار أدناه*\n{SEP}'
 BLOCK_TEXT = f'{SEP}\n{ce('ban_on')} *「 حظـر وكتـم وطـرد 」*\n{SEP}\n{ce('ban_on')} *الحظر:*\n{ce('ban_on')} *حظر* — حظر دائم للعضو \\(بالرد\\)\n{ce('ban_off')} *الغاء حظر* — فك الحظر عن العضو \\(بالرد\\)\n{SEP}\n{ce('mute_on')} *الكتم:*\n{ce('mute_on')} *كتم* — كتم العضو \\(بالرد\\)\n{ce('mute_off')} *الغاء كتم* — فك الكتم عن العضو \\(بالرد\\)\n{ce('no_entry')} *تقييد* — منع الوسائط فقط \\(بالرد\\)\n{ce('mute_off')} *الغاء تقييد* — فك التقييد \\(بالرد\\)\n{SEP}\n{ce('kick')} *الطرد:*\n{ce('kick')} *طرد* — طرد بدون حظر دائم \\(بالرد\\)\n{SEP}'
@@ -2110,7 +2111,7 @@ def start_welcome_html():
     """نص رسالة الترحيب الخاص — من غير أي إيموجي (custom ولا عادية)، بنفس
     شكل الفاصلة النصية المستخدمة في رسالة الترحيب المرجعية."""
     disp_name = BOT_DISPLAY_NAME or 'Bot Music'
-    return f'• : اهلا بك في بوت {esc_html(disp_name)}\n\n• : أول بوت يجمع بين الميوزك والحماية\n\n• : يدعم تشغيل الأغاني والفيديو والأفلام في الكول\n\n• : ضيفني لمجموعتك وهحميها واشغلك ميوزك\n\n• : سيتم تفعيل البوت وانضمام المساعد\n\n• : استخدم الأزرار لمعرفة أوامر الاستخدام'
+    return f'• : اهلا بك في بوت {esc_html(disp_name)}\n\n• : أول بوت يجمع بين الميوزك والحماية\n\n• : يدعم تشغيل الأغاني والفيديو والأفلام في الاتصال\n\n• : ضيفني لمجموعتك وهحميها واشغلك ميوزك\n\n• : سيتم تفعيل البوت وانضمام المساعد\n\n• : استخدم الأزرار لمعرفة أوامر الاستخدام'
 
 def start_rich_buttons_html():
     """أزرار رسالة الترحيب الخاص بستايل tg-button-row / tg-button — نفس ستايل تجربه.py،
@@ -2140,7 +2141,7 @@ def send_welcome(message):
         if force_sub_wall(message):
             return
     disp_name = BOT_DISPLAY_NAME or 'Bot Music'
-    welcome_lines = [f'• : اهلا بك في بوت {esc_html(disp_name)}', '• : أول بوت يجمع بين الميوزك والحماية', '• : يدعم تشغيل الأغاني والفيديو والأفلام في الكول', '• : ضيفني لمجموعتك وهحميها واشغلك ميوزك', '• : سيتم تفعيل البوت وانضمام المساعد', '• : استخدم الأزرار لمعرفة أوامر الاستخدام']
+    welcome_lines = [f'• : اهلا بك في بوت {esc_html(disp_name)}', '• : أول بوت يجمع بين الميوزك والحماية', '• : يدعم تشغيل الأغاني والفيديو والأفلام في الاتصال', '• : ضيفني لمجموعتك وهحميها واشغلك ميوزك', '• : سيتم تفعيل البوت وانضمام المساعد', '• : استخدم الأزرار لمعرفة أوامر الاستخدام']
     txt = '\n\n'.join((f'<blockquote><b>{line}</b></blockquote>' for line in welcome_lines))
     mk = types.InlineKeyboardMarkup(row_width=2)
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
@@ -2230,7 +2231,7 @@ def cmd_owner(message):
 def cmd_source(message):
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     """أمر 'السورس' — يعرض رسالة ترحيبية بستايل مميز مع زرار شراء بوت وزرار المطور (الاتنين أخضر)."""
-    txt = f'{ce('music')} *ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ sᴏᴜʀᴄᴇ ᴍᴜsɪᴄ*\n\n{ce('bolt')} *بوت موسيقى قوي وسريع لتشغيل الأغاني والفيديوهات في الكول*\n{ce('bulb')} *استخدم الأزرار تحت للتواصل أو تنصيب نسخة زي البوت*\n'
+    txt = f'{ce('music')} *ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ sᴏᴜʀᴄᴇ ᴍᴜsɪᴄ*\n\n{ce('bolt')} *بوت موسيقى قوي وسريع لتشغيل الأغاني والفيديوهات في الاتصال*\n{ce('bulb')} *استخدم الأزرار تحت للتواصل أو تنصيب نسخة زي البوت*\n'
     mk = types.InlineKeyboardMarkup(row_width=1)
     if BUY_BOT_URL:
         mk.row(gbtn('شراء بوت', 'diamond_ok', url=BUY_BOT_URL))
@@ -2797,7 +2798,7 @@ def _video_meta(path):
     return (duration, width, height)
 
 def _ensure_av_streams(path, media_type):
-    """يضمن إن MP4 فيه فيديو + صوت معًا (ده اللي يمنع «فيديو صامت» في الكول)
+    """يضمن إن MP4 فيه فيديو + صوت معًا (ده اللي يمنع «فيديو صامت» في الاتصال)
     وإن MP3 فيه صوت. لو الحاوية تالفة بيعيد تغليفها بـ ffmpeg -c copy،
     ولو لسه ناقص يرجّع False عشان download_media يجرّب المصدر اللي بعده."""
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
@@ -2882,7 +2883,7 @@ def _ytdlp_extractor_args():
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
 def _has_video_stream(path):
     """يفحص بـ ffprobe إن الملف فيه مسار فيديو فعلي —
-    ده الفرق بين «الفيديو يظهر في الكول» و«صوت بس».
+    ده الفرق بين «الفيديو يظهر في الاتصال» و«صوت بس».
     لو ffprobe مش موجود نرجّع True عشان ممنع نوقف تحميل شغال."""
     if not shutil.which('ffprobe'):
         return True
@@ -3532,7 +3533,7 @@ def handle_ytdl_pick(call):
 
 def _do_ytdl_download(cid, vid, from_user, proc_id=None):
     """تحميل الأغنية عبر أمر يوت وبعتها كملف صوتي في الشات فقط —
-    من غير ما تتشغل في كول المجموعة (الحساب المساعد).
+    من غير ما تتشغل في اتصال المجموعة (الحساب المساعد).
     proc_id (اختياري): آيدي رسالة "اختر الأغنية" اللي اتعدّلت لحالة تحميل
     بالفعل في handle_ytdl_pick — لو مش موجودة (فشل التعديل) بنبعت وحدة جديدة."""
     started_at = time.time()
@@ -6332,7 +6333,7 @@ def handle_dropped_session_file(message):
     log_cmd(message, '[dropped_session_file]')
     ok, err = _try_restore_session_from_message(message)
     if ok:
-        reply_rich_text(message, f'\n{ce('check')} *تم استعادة جلسة المساعد من الملف بنجاح\\!* {ce('robot')}\n\n{ce('bolt')} *الحساب المساعد جاهز لتشغيل الأغاني في الكول*\n', parse_mode='MarkdownV2')
+        reply_rich_text(message, f'\n{ce('check')} *تم استعادة جلسة المساعد من الملف بنجاح\\!* {ce('robot')}\n\n{ce('bolt')} *الحساب المساعد جاهز لتشغيل الأغاني في الاتصال*\n', parse_mode='MarkdownV2')
     else:
         reply_rich_text(message, f'{ce('ban_on')} *الملف مش ملف جلسة صالح:* `{esc(err)}`', parse_mode='MarkdownV2')
 
@@ -7242,7 +7243,7 @@ def _try_auto_unban_assistant(chat_id) -> bool:
 def _ensure_assistant_in_group(chat_id, slot='group'):
     """لو الحساب المساعد لسه مش عضو في الجروب، يحاول يخش تلقائيًا برابط
     دعوة يستخرجه البوت الرئيسي، وبعدين البوت يرقّيه أدمن (بصلاحيات إدارة
-    الكولات فقط) لو البوت نفسه عنده صلاحية الترقية أصلًا — أي فشل هنا
+    الاتصالات فقط) لو البوت نفسه عنده صلاحية الترقية أصلًا — أي فشل هنا
     بيتسجل في اللوج بس ومايوقفش محاولة التشغيل."""
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     client = _ASSISTANT2_CLIENT if slot == 'channel' else _ASSISTANT_CLIENT
@@ -7282,7 +7283,7 @@ def _ensure_assistant_in_group(chat_id, slot='group'):
 
 def _build_call_video_background(audio_path, thumbnail_url):
     """يبني فيديو خلفية من صورة غلاف الأغنية (thumbnail) + ملف الصوت، عشان
-    لما حد يفتح كول الفيديو العادي أثناء تشغيل أغنية (صوت بس) يلاقي خلفية
+    لما حد يفتح اتصال الفيديو العادي أثناء تشغيل أغنية (صوت بس) يلاقي خلفية
     بدل الشاشة السودا. يرجّع مسار ملف mp4 جديد، أو None لو فشل لأي سبب —
     وفي الحالة دي بيفضل التشغيل صوت بس زي الأول من غير ما يوقف حاجة."""
     if not thumbnail_url or not shutil.which('ffmpeg'):
@@ -7333,9 +7334,9 @@ def _cleanup_playback_files(info):
             log_err('cleanup_playback_file', e)
 
 def assistant_play(chat_id, file_path, title='أغنية', thumbnail_url=None, cleanup_source=True):
-    """يدخل الكول فعليًا ويشغّل الملف الصوتي عن طريق الحساب المساعد.
+    """يدخل الاتصال فعليًا ويشغّل الملف الصوتي عن طريق الحساب المساعد.
     لو اتبعتت thumbnail_url (غلاف الأغنية)، بيحاول يحط خلفية فيديو للأغنية
-    في الكول العادي بدل ما يبقى صوت بس من غير أي صورة، ولو فشلت المحاولة
+    في الاتصال العادي بدل ما يبقى صوت بس من غير أي صورة، ولو فشلت المحاولة
     لأي سبب بيكمل تشغيل الصوت عادي زي ما كان.
     لو الحساب المساعد محظور/مقيّد في الجروب، بيحاول يفك حظر نفسه تلقائيًا
     عن طريق صلاحيات البوت الرئيسي ثم يعيد المحاولة مرة واحدة."""
@@ -7399,7 +7400,7 @@ def assistant_play(chat_id, file_path, title='أغنية', thumbnail_url=None, c
 
 async def _on_assistant_stream_end(chat_id, slot='group'):
     """لما الأغنية تخلص لوحدها (وصلت آخرها من غير أمر إيقاف يدوي):
-    نمسح مينيو 'جاري التشغيل' ونخرج الحساب المساعد من الكول تلقائيًا."""
+    نمسح مينيو 'جاري التشغيل' ونخرج الحساب المساعد من الاتصال تلقائيًا."""
     info = _NOW_PLAYING.pop(chat_id, None)
     panel_id = info.get('panel_msg_id') if info else None
     if panel_id:
@@ -7664,7 +7665,7 @@ def generate_now_playing_image(title: str, duration_str: str, requester: str, th
     يولّد صورة كارت Now Playing — تصميم زي مشغل الموسيقى:
     - خلفية ضبابية من صورة غلاف الأغنية نفسها (thumbnail الحقيقي من يوتيوب)
     - صورة غلاف مربعة على اليسار (بإطار أبيض) — نفس صورة الأغنية
-    - شريط إيكولايزر (موجات صوت) تحت العنوان
+    - شريط إياتصالايزر (موجات صوت) تحت العنوان
     - عنوان + بيانات على اليمين + شريط تقدم + أفاتار صاحب الطلب (لو متاح)
     - fallback على صورة المطور فقط لو تعذر تحميل صورة الأغنية
     - من غير أي شعارات/علامات تجارية لجهات تانية (زي شعارات منصات استماع) —
@@ -7886,7 +7887,7 @@ def play_control_rich_html(chat_id):
     return ''.join(rows)
 
 def _send_now_playing_panel(chat_id, title, duration_seconds, requester_name, thumbnail_url=None, requester_id=None, media_kind=None):
-    """يبعت مينيو 'جاري التشغيل' بعد ما الأغنية/الفيديو يبدأ فعليًا في الكول —
+    """يبعت مينيو 'جاري التشغيل' بعد ما الأغنية/الفيديو يبدأ فعليًا في الاتصال —
     كله في رسالة واحدة (صورة + بيانات + أزرار ملوّنة بستايل تجربه.py) عن طريق
     sendRichMessage مع media مرفقة (InputRichMessageMedia)، بالظبط زي ما موضّح
     في core.telegram.org/bots/api#inputrichmessagemedia. لو الطريقة دي فشلت
@@ -8004,7 +8005,7 @@ _BOT_INTRO_CLIP_CACHE = {}
 
 def _build_bot_intro_clip(duration=4):
     """يبني كليب انترو قصير (بضع ثواني) باسم البوت \\(وصورته لو موجودة\\)،
-    بيتشغل في الكول قبل أي فيلم مباشرة كتوقيع/حقوق خاصة بالبوت — بالظبط
+    بيتشغل في الاتصال قبل أي فيلم مباشرة كتوقيع/حقوق خاصة بالبوت — بالظبط
     زي شارة البداية في القنوات. الكليب بيتبني مرة واحدة بس ويتخزن على
     الديسك (باسم البوت الحالي كمفتاح كاش)، وبعدين بيتعاد استخدامه في كل
     مرة من غير ما يتبني تاني، عشان السرعة. يرجّع مسار الملف لو نجح، أو
@@ -8158,7 +8159,7 @@ def handle_movie_selection(call):
     except (ValueError, KeyError):
         answer_callback_no_emoji(call.id, 'اختيار غير صالح', show_alert=True)
         return
-    answer_callback_no_emoji(call.id, '🎬 جاري تحميل الفيلم وتشغيله في الكول...')
+    answer_callback_no_emoji(call.id, '🎬 جاري تحميل الفيلم وتشغيله في الاتصال...')
     try:
         edit_rich_reply_markup(call.message.chat.id, call.message.message_id, reply_markup=None)
     except Exception:
@@ -8206,7 +8207,7 @@ def _do_play_video(msg):
                 if len(_MOVIE_CACHE) > 200:
                     _MOVIE_CACHE.pop(next(iter(_MOVIE_CACHE)))
                 mk.add(dbtn(f'{short}', 'play_btn', callback_data=f'moviepick|{key}', style='primary'))
-            reply_rich_text(msg, '🎬 *اختر فيلمًا متاحًا للتشغيل في الكول:*\n📌 اضغط على أحد الأزرار لبدء التحميل والتشغيل.', reply_markup=mk, parse_mode='Markdown')
+            reply_rich_text(msg, '🎬 *اختر فيلمًا متاحًا للتشغيل في الاتصال:*\n📌 اضغط على أحد الأزرار لبدء التحميل والتشغيل.', reply_markup=mk, parse_mode='Markdown')
         except Exception as e:
             # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
             log_err('archive_movie_search', e)
@@ -8219,7 +8220,7 @@ def _do_play_video(msg):
     if is_movie_cmd and query.lower().startswith(('http://', 'https://')) and (not _is_video_url(query)):
         threading.Thread(target=_play_movie_source, args=(msg.chat.id, msg.from_user, query, 'فيلم'), daemon=True).start()
         return
-    wait = reply_rich_text(msg, f'{ce('loading')} *جاري تحميل الفيديو وتشغيله في الكول\\.\\.\\.*', parse_mode='MarkdownV2')
+    wait = reply_rich_text(msg, f'{ce('loading')} *جاري تحميل الفيديو وتشغيله في الاتصال\\.\\.\\.*', parse_mode='MarkdownV2')
     try:
         d = load_admin_data()
         if not d.get('assistant_session'):
@@ -8234,7 +8235,7 @@ def _do_play_video(msg):
 
         def _progress(source_name):
             try:
-                edit_rich_text(f'{ce('loading')} *جاري تحميل الفيديو وتشغيله في الكول\\.\\.\\.*', msg.chat.id, wait.message_id, parse_mode='MarkdownV2')
+                edit_rich_text(f'{ce('loading')} *جاري تحميل الفيديو وتشغيله في الاتصال\\.\\.\\.*', msg.chat.id, wait.message_id, parse_mode='MarkdownV2')
             except Exception:
                 pass
         path, video_title, video_duration = download_media(video_url, media_type='mp4', quality=1080, progress_cb=_progress, deadline=600)
@@ -8295,6 +8296,9 @@ def _do_play_song_search(msg):
     if contains_explicit_content(query):
         reply_explicit_blocked(msg)
         return
+    if _TIKTOK_URL_RE.search(query):
+        threading.Thread(target=_play_tiktok_url, args=(msg.chat.id, query, requester, msg.message_id), daemon=True, name='tiktok-voice-play').start()
+        return
     if _is_video_url(query):
         threading.Thread(target=_play_song_from_url, args=(msg.chat.id, query, requester, msg.message_id), daemon=True).start()
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
@@ -8323,7 +8327,7 @@ def _do_play_song_search(msg):
     for idx, (title, vid) in enumerate(results, start=1):
         short = title[:38] + '…' if len(title) > 38 else title
         mk.add(dbtn(f'{idx} ‹ {short} ›', 'music2', callback_data=f'playsel|{vid}|{owner_id}'))
-    reply_rich_text(msg, f'{SEP}\n{ce('music')} *اختر الأغنية للتشغيل في الكول:*\n{SEP}', reply_markup=mk, parse_mode='MarkdownV2')
+    reply_rich_text(msg, f'{SEP}\n{ce('music')} *اختر الأغنية للتشغيل في الاتصال:*\n{SEP}', reply_markup=mk, parse_mode='MarkdownV2')
 
 @bot.callback_query_handler(func=lambda c: c.data.startswith('playsel|'))
 def handle_play_selection(call):
@@ -8348,13 +8352,13 @@ def handle_play_selection(call):
     threading.Thread(target=_play_song_from_url, args=(call.message.chat.id, url, call.from_user, None), daemon=True).start()
 
 def _play_song_from_url(chat_id, video_url, requested_by, reply_to_message_id=None):
-    """تحميل الأغنية المُختارة (برابطها المحدد) وتشغيلها في الكول عبر الحساب المساعد
+    """تحميل الأغنية المُختارة (برابطها المحدد) وتشغيلها في الاتصال عبر الحساب المساعد
     مباشرة — من غير ما تتبعت كملف صوتي منفصل، وبعدين مينيو تحكم عادي (بدون
     إيموجي أو أزرار ملوّنة) عشان يشتغل في القنوات كمان من غير ما يفشل."""
     kw = {}
     if reply_to_message_id:
         kw['reply_to_message_id'] = reply_to_message_id
-    wait = send_rich_text(chat_id, f'{ce('loading')} جاري تحميل الأغنية وتشغيلها في الكول\\.\\.\\.', parse_mode='MarkdownV2', **kw)
+    wait = send_rich_text(chat_id, f'{ce('loading')} جاري تحميل الأغنية وتشغيلها في الاتصال\\.\\.\\.', parse_mode='MarkdownV2', **kw)
     _used_source = {'name': 'Prexzy API'}
 
     def _progress(source_name):
@@ -8395,7 +8399,7 @@ def _play_song_from_url(chat_id, video_url, requested_by, reply_to_message_id=No
         except Exception as e:
             log_err('assistant_play', e)
             try:
-                edit_rich_text(f'تعذر دخول الكول: {str(e)[:300]}\nتأكد إن الكول شغّال وإن الحساب المساعد أدمن في الجروب.', chat_id, wait.message_id)
+                edit_rich_text(f'تعذر دخول الاتصال: {str(e)[:300]}\nتأكد إن الاتصال شغّال وإن الحساب المساعد أدمن في الجروب.', chat_id, wait.message_id)
             except Exception:
                 pass
             return
@@ -8405,7 +8409,7 @@ def _play_song_from_url(chat_id, video_url, requested_by, reply_to_message_id=No
         except Exception:
             pass
         _send_now_playing_panel(chat_id, title, duration, requested_by.first_name, thumbnail_url=thumbnail_url, requester_id=requested_by.id)
-        _notify_admin_play(chat_id, title, 'كول', _used_source['name'])
+        _notify_admin_play(chat_id, title, 'اتصال', _used_source['name'])
     except Exception as e:
         log_err('_play_song_from_url', e)
         try:
@@ -8439,7 +8443,7 @@ def handle_play_controls(call):
             answer_callback_no_emoji(call.id, '⏸️ تم الإيقاف المؤقت')
         elif action == 'stop':
             assistant_stop(chat_id)
-            answer_callback_no_emoji(call.id, '🚫 تم إيقاف التشغيل والخروج من الكول')
+            answer_callback_no_emoji(call.id, '🚫 تم إيقاف التشغيل والخروج من الاتصال')
         elif action == 'skip':
             assistant_stop(chat_id)
             answer_callback_no_emoji(call.id, '⏭ تم تخطي الأغنية')
@@ -8465,7 +8469,7 @@ def handle_play_controls(call):
             answer_callback_no_emoji(call.id, '✅ تم')
     except Exception as e:
         log_err('handle_play_controls', e)
-        answer_callback_no_emoji(call.id, '🚫 الحساب المساعد غير متصل بالكول حاليًا', show_alert=True)
+        answer_callback_no_emoji(call.id, '🚫 الحساب المساعد غير متصل بالاتصال حاليًا', show_alert=True)
 
 def _notify_admin_error(where, e):
     """يبعت نص الإيرور كامل للأدمن (DEVELOPER_IDS) عشان تشوفه فورًا من غير ما تفتح لوج السيرفر."""
@@ -9208,6 +9212,99 @@ def _tiktok_parse(text):
 
 def _tiktok_filename(path):
     return os.path.basename(path) if path else 'TikTok'
+
+def _play_tiktok_url(chat_id, url, requested_by, reply_to_message_id=None):
+    """ينزّل صوت رابط تيك توك ويشغّله مباشرةً في الاتصال عبر الحساب المساعد."""
+    key = f'{chat_id}:{requested_by.id}'
+    with _TIKTOK_LOCK:
+        if key in _TIKTOK_ACTIVE:
+            reply_rich_text(chat_id, '⏳ لديك طلب تيك توك قيد التنفيذ بالفعل\\.', parse_mode='MarkdownV2')
+            return
+        _TIKTOK_ACTIVE.add(key)
+
+    path = None
+    playback_started = False
+    wait = None
+    try:
+        kw = {'reply_to_message_id': reply_to_message_id} if reply_to_message_id else {}
+        wait = send_rich_text(chat_id, f'{ce('loading')} جاري تحميل صوت تيك توك وتجهيزه للتشغيل في الاتصال\\.\\.\\.', parse_mode='MarkdownV2', **kw)
+
+        data = load_admin_data()
+        assistant_slot = 'channel' if _is_channel_chat(chat_id) else 'group'
+        required_session = data.get('assistant2_session') if assistant_slot == 'channel' else data.get('assistant_session')
+        if not required_session:
+            edit_rich_text('الحساب المساعد الخاص بهذا النوع من المحادثات غير مفعّل! فعّله من /admin أولاً.', chat_id, wait.message_id)
+            return
+
+        os.makedirs(os.path.join(BASE_DIR, 'downloads'), exist_ok=True)
+        stamp = hashlib.sha256(f'tiktok-play:{chat_id}:{requested_by.id}:{time.time()}'.encode()).hexdigest()[:12]
+        outtmpl = os.path.join(BASE_DIR, 'downloads', f'tiktok_play_{stamp}.%(ext)s')
+        opts = {
+            'outtmpl': outtmpl,
+            'noplaylist': True,
+            'quiet': True,
+            'no_warnings': True,
+            'restrictfilenames': True,
+            'socket_timeout': 60,
+            'retries': 5,
+            'fragment_retries': 5,
+            'extractor_retries': 3,
+            'concurrent_fragment_downloads': 2,
+            'format': 'bestaudio/best',
+            'writethumbnail': False,
+            'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3', 'preferredquality': '192'}],
+        }
+        info = _tt_extract_info(url, download=True, base_opts=opts, timeout_budget=210)
+        if not info:
+            raise RuntimeError('تعذر استخراج صوت رابط تيك توك؛ جرّب رابطاً آخر أو أعد المحاولة.')
+
+        title = (info.get('title') or 'TikTok Audio')[:180]
+        downloads_dir = os.path.join(BASE_DIR, 'downloads')
+        candidates = [
+            os.path.join(downloads_dir, name)
+            for name in os.listdir(downloads_dir)
+            if stamp in name and os.path.isfile(os.path.join(downloads_dir, name))
+        ]
+        candidates.sort(key=lambda p: os.path.splitext(p)[1].lower() != '.mp3')
+        path = next((p for p in candidates if os.path.getsize(p) > 0), None)
+        if not path:
+            raise RuntimeError('اكتمل طلب تيك توك لكن لم يتم العثور على ملف الصوت الناتج.')
+
+        try:
+            assistant_play(chat_id, path, title=title, cleanup_source=True)
+            playback_started = True
+        except AssistantBannedError as exc:
+            raise RuntimeError(f'الحساب المساعد محظور أو مقيّد في هذه المجموعة: {exc}') from exc
+
+        duration = int(info.get('duration') or 0)
+        _NOW_PLAYING.setdefault(chat_id, {}).update({
+            'requested_by': requested_by.id,
+            'query': title,
+            'duration': duration,
+        })
+        try:
+            bot.delete_message(chat_id, wait.message_id)
+        except Exception:
+            pass
+        _send_now_playing_panel(chat_id, title, duration, requested_by.first_name or 'عضو', requester_id=requested_by.id)
+        _notify_admin_play(chat_id, title, 'تيك توك', 'TikTok')
+    except Exception as exc:
+        log_err('play_tiktok_url', exc)
+        if wait:
+            try:
+                edit_rich_text(f'🚫 تعذر تشغيل رابط تيك توك\\.\\n{esc(str(exc)[:300])}', chat_id, wait.message_id, parse_mode='MarkdownV2')
+            except Exception:
+                pass
+        else:
+            reply_rich_text(chat_id, '🚫 تعذر تشغيل رابط تيك توك حاليًا\\.', parse_mode='MarkdownV2')
+    finally:
+        if path and not playback_started:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+        with _TIKTOK_LOCK:
+            _TIKTOK_ACTIVE.discard(key)
 
 def _do_tiktok_download(msg, mode, url, status_message):
     key = f'{msg.chat.id}:{msg.from_user.id}'
