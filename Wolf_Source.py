@@ -11058,8 +11058,7 @@ def on_feature_button(call):
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         answer_callback_no_emoji(call.id)
         chat_id = call.message.chat.id
-        if not _run_feature_job(chat_id, key):
-            answer_callback_no_emoji(call.id, '⏳ الميزة قيد التجهيز، انتظر لحظة.')
+        _run_feature_job(chat_id, key)
         return
     except Exception as e:
         _notify_admin_error('on_feature_button', e)
