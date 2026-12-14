@@ -8492,14 +8492,7 @@ def open_features_menu(msg):
 @bot.message_handler(func=lambda m: m.text and m.text.strip() in FEATURE_LABELS)
 def on_feature_label_text(msg):
     key = FEATURE_LABELS[msg.text.strip()]
-    if key == 'story':
-        start_story_feed(msg.chat.id)
-        return
-    if key in _FEED_SEND_ONE_FUNCS:
-        _FEED_SEND_ONE_FUNCS[key](msg.chat.id)
-        return
-    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-    send_feature_content(msg.chat.id, key)
+    _run_feature_job(msg.chat.id, key)
 
 @bot.message_handler(func=lambda m: True, content_types=['photo', 'video', 'document', 'sticker', 'voice', 'audio', 'animation'])
 def _track_groups_and_users(msg):
@@ -10965,6 +10958,44 @@ def build_change_button(key):
     mk.row(dbtn('تغيير', 'refresh', callback_data=f'featregen|{key}', style='danger'))
     return mk
 
+# تشغيل ميزات المحتوى بالخلفية حتى لا تتوقف استجابة الأوامر والأزرار أثناء جلب الشبكة.
+_FEATURE_JOBS = set()
+_FEATURE_JOBS_LOCK = threading.Lock()
+
+def _run_feature_job(chat_id, key):
+    job_key = (chat_id, key)
+    with _FEATURE_JOBS_LOCK:
+        if job_key in _FEATURE_JOBS:
+            return False
+        _FEATURE_JOBS.add(job_key)
+
+    def _worker():
+        try:
+            if key == 'story':
+                start_story_feed(chat_id)
+                return
+            send_one = _FEED_SEND_ONE_FUNCS.get(key)
+            if send_one:
+                send_one(chat_id)
+            else:
+                send_feature_content(chat_id, key)
+        except Exception as e:
+            _notify_admin_error(f'feature_job_{key}', e)
+            try:
+                send_rich_text(chat_id, '⚠️ حصل خطأ، حاول مرة ثانية.')
+            except Exception:
+                pass
+        finally:
+            with _FEATURE_JOBS_LOCK:
+                _FEATURE_JOBS.discard(job_key)
+
+    threading.Thread(
+        target=_worker,
+        daemon=True,
+        name=f'feature-{str(key)[:24]}'
+    ).start()
+    return True
+
 def send_feature_content(chat_id, key):
     fetcher = FEATURE_FETCHERS.get(key)
     if not fetcher:
@@ -11027,10 +11058,9 @@ def on_feature_button(call):
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         answer_callback_no_emoji(call.id)
         chat_id = call.message.chat.id
-        if key in _FEED_SEND_ONE_FUNCS:
-            _FEED_SEND_ONE_FUNCS[key](chat_id)
-            return
-        send_feature_content(chat_id, key)
+        if not _run_feature_job(chat_id, key):
+            answer_callback_no_emoji(call.id, '⏳ الميزة قيد التجهيز، انتظر لحظة.')
+        return
     except Exception as e:
         _notify_admin_error('on_feature_button', e)
 
@@ -11040,11 +11070,9 @@ def on_feature_regen(call):
         key = call.data.split('|', 1)[1]
         answer_callback_no_emoji(call.id, '🔄 جاري التجديد...')
         chat_id = call.message.chat.id
-        send_one = _FEED_SEND_ONE_FUNCS.get(key)
-        if send_one:
-            send_one(chat_id)
-            return
-        send_feature_content(chat_id, key)
+        if not _run_feature_job(chat_id, key):
+            answer_callback_no_emoji(call.id, '⏳ الميزة قيد التجهيز، انتظر لحظة.')
+        return
     except Exception as e:
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
         _notify_admin_error('on_feature_regen', e)
