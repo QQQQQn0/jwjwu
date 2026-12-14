@@ -191,7 +191,7 @@ def _track_user_message_count(msg):
 
 @bot.message_handler(func=lambda m: bool(m.text) and m.chat.type in ('group', 'supergroup') and _is_group_command_text(m.text), content_types=['text'])
 def _admin_gate_for_group_commands(msg):
-    public_music = re.match('^/?(?:يوت|يوتيوب|شغل|تشغيل|فيديو|تشغيل_فيديو)(?:@[A-Za-z0-9_]+)?(?:\\s|$)', (msg.text or '').strip(), re.I)
+    public_music = re.match('^/?(?:يوت|يوتيوب|شغل|تشغيل|فيديو|تشغيل_فيديو|تحميل\\s+تيك\\s*توك)(?:@[A-Za-z0-9_]+)?(?:\\s|$)', (msg.text or '').strip(), re.I)
     public_profile = (msg.text or '').strip() in ('ا', 'ايدي', 'الايدي', 'معرفي', 'آيدي', 'ص', 'صورتي')
     if public_music or public_profile:
         from telebot.handler_backends import ContinueHandling
@@ -9306,7 +9306,9 @@ def _play_tiktok_url(chat_id, url, requested_by, reply_to_message_id=None):
             _TIKTOK_ACTIVE.discard(key)
 
 def _do_tiktok_download(msg, mode, url, status_message):
-    key = f'{msg.chat.id}:{msg.from_user.id}'
+    actor = getattr(msg, 'from_user', None)
+    actor_id = getattr(actor, 'id', None) or getattr(getattr(msg, 'sender_chat', None), 'id', None) or msg.chat.id
+    key = f'{msg.chat.id}:{actor_id}'
     with _TIKTOK_LOCK:
         if key in _TIKTOK_ACTIVE:
             reply_rich_text(msg, '⏳ لديك تحميل تيك توك قيد التنفيذ بالفعل\\.', parse_mode='MarkdownV2')
@@ -9377,6 +9379,15 @@ def _tiktok_command_handler(msg):
     mode, url = parsed
     status = reply_rich_text(msg, '⏳ *جاري تحميل رابط تيك توك\\.\\.\\.*', parse_mode='MarkdownV2')
     threading.Thread(target=_do_tiktok_download, args=(msg, mode, url, status), daemon=True, name='tiktok-download').start()
+
+@bot.channel_post_handler(func=lambda m: bool(m.text and _tiktok_parse(m.text)))
+def _tiktok_channel_post_handler(msg):
+    parsed = _tiktok_parse(msg.text)
+    if not parsed:
+        return
+    mode, url = parsed
+    status = send_rich_text(msg.chat.id, '⏳ *جاري تحميل رابط تيك توك\\.\\.\\.*', parse_mode='MarkdownV2')
+    threading.Thread(target=_do_tiktok_download, args=(msg, mode, url, status), daemon=True, name='tiktok-channel-download').start()
 _TT_MEME_DIR = os.path.join(BASE_DIR, 'tiktok_memes')
 _TT_MEME_INDEX_FILE = os.path.join(BASE_DIR, 'tiktok_memes_index.json')
 _TT_MEME_TAGS = ('ميمز_مصرية', 'كوميديا_مصرية', 'ضحك_مصري', 'اسكتشات_مصرية', 'مواقف_مصرية', 'ترندات_مصرية', 'نكت_مصرية', 'كوميديا_عربية')
