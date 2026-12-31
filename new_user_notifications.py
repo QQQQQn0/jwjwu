@@ -1,11 +1,11 @@
 """Persistent first-time /start notifications for Wolf bot developers."""
 from __future__ import annotations
 
+import html
 import json
 import logging
 import os
 import threading
-from datetime import datetime, timezone
 from pathlib import Path
 
 logger = logging.getLogger("BOT")
@@ -13,7 +13,7 @@ _LOCK = threading.Lock()
 
 
 def notify_new_user(bot, message, developer_ids, data_file=None):
-    """Notify configured developers once per Telegram user, then return."""
+    """Notify configured developers once per Telegram user and keep a unique-user count."""
     user = getattr(message, "from_user", None)
     if not user or getattr(user, "is_bot", False):
         return False
@@ -24,6 +24,9 @@ def notify_new_user(bot, message, developer_ids, data_file=None):
             ids.append(int(value))
         except (TypeError, ValueError):
             continue
+    if not ids:
+        logger.warning("NEW_USER | no valid DEVELOPER_IDS configured")
+        return False
 
     if data_file is None:
         data_file = Path(__file__).with_name("new_users_seen.json")
@@ -60,20 +63,29 @@ def notify_new_user(bot, message, developer_ids, data_file=None):
                 pass
             return False
 
-    username = getattr(user, "username", None)
+        total_users = len(seen)
+
     first_name = getattr(user, "first_name", None) or "غير معروف"
+    last_name = getattr(user, "last_name", None) or ""
+    full_name = (first_name + (" " + last_name if last_name else "")).strip()
+    username = getattr(user, "username", None)
     display_username = f"@{username}" if username else "غير متوفر"
-    joined_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    language_code = getattr(user, "language_code", None) or "غير معروف"
+
     notice = (
-        "🆕 مستخدم جديد دخل البوت\\n\\n"
-        f"👤 الاسم: {first_name}\\n"
-        f"🔗 اليوزر: {display_username}\\n"
-        f"🆔 الآيدي: {user_id}\\n"
-        f"🕒 الوقت: {joined_at}"
+        "👾 <b>شخص جديد دخل البوت</b>\n\n"
+        "👤 <b>معلومات العضو الجديد:</b>\n"
+        f"• الاسم: {html.escape(full_name)}\n"
+        f"• المعرف: {html.escape(display_username)}\n"
+        "• الآيدي:\n"
+        f"<pre>{html.escape(user_id)}</pre>\n"
+        f"• 🌐 اللغة: {html.escape(str(language_code))}\n\n"
+        f"📊 إجمالي المستخدمين: <b>{total_users}</b>"
     )
+
     for developer_id in ids:
         try:
-            bot.send_message(developer_id, notice)
+            bot.send_message(developer_id, notice, parse_mode="HTML")
         except Exception:
             logger.exception("NEW_USER | notification failed for developer %s", developer_id)
     return True
