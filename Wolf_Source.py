@@ -130,7 +130,7 @@ OWNER_NAME = os.environ.get('OWNER_NAME', 'صاحب البوت').strip()
 OWNER_USERNAME = os.environ.get('OWNER_USERNAME', '').strip().lstrip('@')
 OWNER_BIO = os.environ.get('OWNER_BIO', '').strip()
 OWNER_CONTACT_URL = os.environ.get('OWNER_CONTACT_URL', '').strip() or (f'https://t.me/{OWNER_USERNAME}' if OWNER_USERNAME else '')
-OWNER_PHOTO_URL = os.path.join(BASE_DIR, 'owner_photo.jpg')
+OWNER_PHOTO_URL = os.environ.get('OWNER_PHOTO_URL', os.path.join(BASE_DIR, 'owner_photo.jpg'))
 GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY', '').strip()
 TELETHON_API_ID = int(os.environ.get('TELETHON_API_ID', '').strip() or 0)
 TELETHON_API_HASH = os.environ.get('TELETHON_API_HASH', '').strip()
@@ -2273,7 +2273,8 @@ def cmd_owner(message):
     متاحة ومناسبة) وزرار تواصل ملوّن، بستايل تجربه.py."""
     caption = f'{ce('medal')} *بطاقة المالك*\n\n• *الاسم:* {esc('( ' + OWNER_NAME + ' )')}\n• *اليوزر:* {esc('( @' + OWNER_USERNAME + ' )')}\n• *البايو:* {esc(OWNER_BIO)}'
     mk = types.InlineKeyboardMarkup(row_width=1)
-    mk.row(types.InlineKeyboardButton(text='تواصل مع المالك', url=OWNER_CONTACT_URL, style='success'))
+    if OWNER_CONTACT_URL:
+        mk.row(types.InlineKeyboardButton(text='تواصل مع المالك', url=OWNER_CONTACT_URL, style='success'))
     sent = False
     if OWNER_PHOTO_URL and os.path.exists(OWNER_PHOTO_URL):
         try:
