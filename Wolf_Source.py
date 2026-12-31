@@ -158,7 +158,7 @@ if CHILD_CONFIG_FILE and os.path.exists(CHILD_CONFIG_FILE):
         SESSION_DATA_FILE = _child_cfg.get('session_data_file', SESSION_DATA_FILE)
         ident0 = _child_cfg.get('bot_identity') or {}
         BOT_DISPLAY_NAME = ident0.get('name') or BOT_DISPLAY_NAME
-        DEVELOPER_NAME = ident0.get('dev_name') or DEVELOPER_NAME
+        DEVELOPER_NAME = ident0.get('dev_name') or ident0.get('developer') or DEVELOPER_NAME
         DEVELOPER_USERNAME = ident0.get('developer') or DEVELOPER_USERNAME
         DEVELOPER_URL = _normalize_tg_username_url(ident0.get('developer_url') or DEVELOPER_USERNAME, DEVELOPER_URL)
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
