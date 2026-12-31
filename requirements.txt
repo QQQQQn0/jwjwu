@@ -9,3 +9,4 @@ beautifulsoup4
 arabic-reshaper
 python-bidi
 reportlab
+python-dotenv
