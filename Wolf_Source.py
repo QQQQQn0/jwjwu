@@ -2180,7 +2180,7 @@ def send_welcome(message):
             reply_rich_text(message, txt)
     if message.chat.type == 'private':
         send_main_reply_keyboard(message.chat.id)
-WELCOME_REPLY_ACTIONS = {'لتنصيب بوت مماثل': 'install', 'أوامر ميوزك': 'music', 'اوامر ميوزك': 'music', 'أوامر الحماية': 'protection', 'اوامر الحماية': 'protection', 'المطور': 'developer', 'قناة البوت': 'channel', 'add me to your groups': 'add_group'}
+WELCOME_REPLY_ACTIONS = {'لتنصيب بوت مماثل': 'install', 'أوامر ميوزك': 'music', 'اوامر ميوزك': 'music', 'أوامر الحماية': 'protection', 'اوامر الحماية': 'protection', 'المطور': 'developer', '/المطور': 'developer', 'developer': 'developer', '/developer': 'developer', 'قناة البوت': 'channel', 'add me to your groups': 'add_group'}
 
 def _welcome_reply_action(text):
     normalized = remove_emojis_text(str(text or ''))
