@@ -32,7 +32,7 @@ nano .env
 - `TELEGRAM_TOKEN`: توكن البوت من @BotFather.
 - `DEVELOPER_IDS`: رقم حسابك الرقمي في تيليجرام، ويمكن وضع أكثر من رقم مفصول بفاصلة. هذا يحدد من يملك صلاحية الإدارة ويتلقى إشعارات البوت.
 - `TELETHON_API_ID` و`TELETHON_API_HASH`: بيانات تطبيقك من my.telegram.org. مطلوبة فقط لميزات حساب المساعد والاتصال الصوتي.
-- متغيرات الهوية مثل `BOT_DISPLAY_NAME` و`DEVELOPER_NAME` و`DEVELOPER_USERNAME` والروابط اختيارية.
+- متغيرات الهوية مثل `BOT_DISPLAY_NAME` و`DEVELOPER_NAME` و`DEVELOPER_USERNAME` والروابط والصور (`WELCOME_IMAGE_URL` و`DEVELOPER_PHOTO_URL` و`OWNER_PHOTO_URL`) اختيارية.
 - مفاتيح الخدمات الأخرى اختيارية حسب الميزات التي تريد استخدامها.
 
 إذا لم تضبط بيانات Telethon، يظل تشغيل البوت الأساسي متاحاً، لكن تسجيل حساب المساعد والاتصال الصوتي لن يعمل حتى تضيف بياناتك.
