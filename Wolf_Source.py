@@ -7694,6 +7694,7 @@ def assistant_validate_session(session_str, timeout=35):
 def _assistant_qr_login_worker(uid, chat_id, slot='group'):
     client = None
     try:
+        _require_telethon_config()
         async def _create():
             from telethon import TelegramClient
             from telethon.sessions import StringSession
