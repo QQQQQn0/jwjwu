@@ -1,0 +1,4 @@
+# Optional example only — this file contains NO login cookies.
+# The bot first attempts YouTube downloads without cookies.
+# If needed, create your own private youtube_cookies.txt locally.
+# Never commit real browser cookies or session data.
