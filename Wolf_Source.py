@@ -77,6 +77,11 @@ import random
 import urllib.parse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE_DIR)
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(BASE_DIR, '.env'))
+except ImportError:
+    logger.warning('python-dotenv is not installed; .env file will not be loaded')
 TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN', '').strip()
 if not TELEGRAM_TOKEN:
     raise RuntimeError('TELEGRAM_TOKEN is required; set it before starting the bot')
@@ -124,7 +129,7 @@ OWNER_BIO = 'البايو الخاص بك يحتوي على رابط لا يمك
 OWNER_CONTACT_URL = f'https://t.me/{OWNER_USERNAME}'
 OWNER_PHOTO_URL = os.path.join(BASE_DIR, 'owner_photo.jpg')
 GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY', '').strip()
-TELETHON_API_ID = int(os.environ.get('TELETHON_API_ID', '27501676') or 27501676)
+TELETHON_API_ID = int(os.environ.get('TELETHON_API_ID', '').strip() or 0)
 TELETHON_API_HASH = os.environ.get('TELETHON_API_HASH', '').strip()
 ADMIN_DATA_FILE = os.path.join(BASE_DIR, 'admin_panel_data.json')
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
