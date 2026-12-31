@@ -85,17 +85,20 @@ except ImportError:
 TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN', '').strip()
 if not TELEGRAM_TOKEN:
     raise RuntimeError('TELEGRAM_TOKEN is required; set it before starting the bot')
-OFFICIAL_BOT_USERNAME = 'X3mhai'
-DEVELOPER_NAME = 'Raoi'
-DEVELOPER_USERNAME = 'cv3zw'
-DEVELOPER_URL = 'https://t.me/cv3zw'
-SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
-BUY_BOT_URL = 'https://t.me/cv3zw'
-# 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
-WELCOME_IMAGE_URL = 'https://i.ibb.co/nMF2vcxW/IMG-20261205-040806-441.jpg'
-BOT_DISPLAY_NAME = 'Bot Music'
-DEVELOPER_PHOTO_URL = ''
-DEVELOPER_IDS = [1736915282]
+OFFICIAL_BOT_USERNAME = os.environ.get('OFFICIAL_BOT_USERNAME', '').strip()
+DEVELOPER_NAME = os.environ.get('DEVELOPER_NAME', 'صاحب البوت').strip()
+DEVELOPER_USERNAME = os.environ.get('DEVELOPER_USERNAME', '').strip().lstrip('@')
+DEVELOPER_URL = os.environ.get('DEVELOPER_URL', '').strip()
+SOURCE_CHANNEL_URL = os.environ.get('SOURCE_CHANNEL_URL', '').strip()
+BUY_BOT_URL = os.environ.get('BUY_BOT_URL', '').strip()
+WELCOME_IMAGE_URL = os.environ.get('WELCOME_IMAGE_URL', '').strip()
+BOT_DISPLAY_NAME = os.environ.get('BOT_DISPLAY_NAME', 'Wolf Music').strip()
+DEVELOPER_PHOTO_URL = os.environ.get('DEVELOPER_PHOTO_URL', '').strip()
+_DEVELOPER_IDS_RAW = os.environ.get('DEVELOPER_IDS', '').strip()
+try:
+    DEVELOPER_IDS = [int(x.strip()) for x in _DEVELOPER_IDS_RAW.split(',') if x.strip()]
+except ValueError as _dev_ids_error:
+    raise RuntimeError('DEVELOPER_IDS must be comma-separated Telegram numeric user IDs') from _dev_ids_error
 ENABLE_RICH_MESSAGES = True
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
 PIXABAY_API_KEY = os.environ.get('PIXABAY_API_KEY', '').strip()
@@ -123,14 +126,18 @@ def _normalize_tg_username_url(raw: str, fallback_url: str) -> str:
     if not val:
         return fallback_url
     return f'https://t.me/{val}'
-OWNER_NAME = 'ڪرآشُ'
-OWNER_USERNAME = 'F_F_6K'
-OWNER_BIO = 'البايو الخاص بك يحتوي على رابط لا يمكن عرضه'
-OWNER_CONTACT_URL = f'https://t.me/{OWNER_USERNAME}'
+OWNER_NAME = os.environ.get('OWNER_NAME', 'صاحب البوت').strip()
+OWNER_USERNAME = os.environ.get('OWNER_USERNAME', '').strip().lstrip('@')
+OWNER_BIO = os.environ.get('OWNER_BIO', '').strip()
+OWNER_CONTACT_URL = os.environ.get('OWNER_CONTACT_URL', '').strip() or (f'https://t.me/{OWNER_USERNAME}' if OWNER_USERNAME else '')
 OWNER_PHOTO_URL = os.path.join(BASE_DIR, 'owner_photo.jpg')
 GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY', '').strip()
 TELETHON_API_ID = int(os.environ.get('TELETHON_API_ID', '').strip() or 0)
 TELETHON_API_HASH = os.environ.get('TELETHON_API_HASH', '').strip()
+
+def _require_telethon_config():
+    if TELETHON_API_ID <= 0 or not TELETHON_API_HASH:
+        raise RuntimeError('ميزة حساب المساعد تحتاج TELETHON_API_ID و TELETHON_API_HASH الخاصين بك في ملف .env')
 ADMIN_DATA_FILE = os.path.join(BASE_DIR, 'admin_panel_data.json')
 # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
 SESSION_DATA_FILE = os.path.join(BASE_DIR, 'session_data.json')
@@ -6590,8 +6597,8 @@ def launch_child_bot(token, identity, installer_uid, persist=True):
     admin_data_file = os.path.join(CHILD_DATA_DIR, f'{bot_id}_admin_panel_data.json')
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     session_data_file = os.path.join(CHILD_DATA_DIR, f'{bot_id}_session_data.json')
-    developer_ids = sorted(set([installer_uid] + list(DEVELOPER_IDS)))
-    child_config = {'token': token, 'developer_ids': developer_ids, 'admin_data_file': admin_data_file, 'session_data_file': session_data_file, 'api_id': identity.get('api_id') or TELETHON_API_ID, 'api_hash': identity.get('api_hash') or TELETHON_API_HASH, 'bot_identity': {'name': identity.get('name'), 'developer': identity.get('developer'), 'channel': identity.get('channel'), 'buy_link': identity.get('buy_link'), 'photo': identity.get('card_photo'), 'dev_photo': identity.get('dev_photo')}}
+    developer_ids = [int(installer_uid)] if int(installer_uid or 0) > 0 else []
+    child_config = {'token': token, 'developer_ids': developer_ids, 'admin_data_file': admin_data_file, 'session_data_file': session_data_file, 'api_id': identity.get('api_id') or 0, 'api_hash': identity.get('api_hash') or '', 'bot_identity': {'name': identity.get('name'), 'dev_name': identity.get('dev_name'), 'developer': identity.get('developer'), 'channel': identity.get('channel'), 'buy_link': identity.get('buy_link'), 'photo': identity.get('card_photo'), 'dev_photo': identity.get('dev_photo')}}
     fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 384)
     with os.fdopen(fd, 'w', encoding='utf-8') as f:
         json.dump(child_config, f, ensure_ascii=False, indent=2)
@@ -7295,6 +7302,7 @@ def reset_assistant_runtime(slot='group'):
 
 def ensure_assistant_runtime(slot='group'):
     """يشغّل اللوب لو لسه مش شغال، ويسجّل دخول الحساب المساعد + PyTgCalls."""
+    _require_telethon_config()
     global _ASSISTANT_THREAD, _ASSISTANT_CLIENT, _ASSISTANT_CALLS, _ASSISTANT2_CLIENT, _ASSISTANT2_CALLS, _ASSISTANT2_USER_ID
     if _ASSISTANT_THREAD is None:
         _ASSISTANT_THREAD = threading.Thread(target=_assistant_loop_worker, daemon=True)
@@ -7668,6 +7676,7 @@ def _run_on_login_loop(coro, timeout=30):
     return fut.result(timeout=timeout)
 
 def assistant_validate_session(session_str, timeout=35):
+    _require_telethon_config()
     from telethon import TelegramClient
     from telethon.sessions import StringSession
     async def _do():
@@ -7745,6 +7754,7 @@ def _assistant_qr_login_worker(uid, chat_id, slot='group'):
                 pass
 
 def assistant_send_code(phone, timeout=25):
+    _require_telethon_config()
     from telethon import TelegramClient
     from telethon.sessions import StringSession
 
