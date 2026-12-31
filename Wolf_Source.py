@@ -2134,6 +2134,8 @@ def start_rich_buttons_html():
 
 @bot.message_handler(commands=['start'])
 def send_welcome(message):
+    from new_user_notifications import notify_new_user
+    notify_new_user(bot, message, DEVELOPER_IDS)
     if admin_block_check(message):
         return
     if message.chat.type == 'private':
