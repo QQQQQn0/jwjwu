@@ -2801,7 +2801,7 @@ _COOKIES_HELP = 'يوتيوب رفض التحميل من السيرفر (حما�
 _YTDLP_SEM = threading.BoundedSemaphore(3)
 
 def _ytdlp_cmd():
-    return ['yt-dlp'] if shutil.which('yt-dlp') else [sys.executable, '-m', 'yt_dlp']
+    return [sys.executable, '-m', 'yt_dlp']
 _YTDLP_UPDATED_ONCE = False
 
 def _ytdlp_self_update():
@@ -2903,22 +2903,37 @@ def _ytdlp_cookies_args():
 _JS_RUNTIME_ARGS = None
 
 def _ytdlp_js_args():
-    """الإصدارات الحديثة من yt-dlp محتاجة JS runtime (node/deno) لحل تحديات
-    يوتيوب الداخلية — بدونها صيغ كتير بتضيع أو يوتيوب بيرفض الطلب.
-    بنضيف --js-runtimes node فقط لو node مثبت والإصدار يدعم الخيار ده."""
+    """تفعيل Deno وNode باستخدام المسارات الكاملة."""
     global _JS_RUNTIME_ARGS
-    # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     if _JS_RUNTIME_ARGS is None:
         _JS_RUNTIME_ARGS = []
         try:
-            if shutil.which('node'):
-                probe = subprocess.run(_ytdlp_cmd() + ['--help'], capture_output=True, text=True, timeout=60)
-                help_text = (probe.stdout or '') + (probe.stderr or '')
-                if 'js-runtimes' in help_text:
-                    _JS_RUNTIME_ARGS = ['--js-runtimes', 'node']
-                    logger.info('yt-dlp | ✅ JS runtime (node) مفعّل لفك تشفير يوتيوب')
-        except Exception:
-            pass
+            probe = subprocess.run(
+                _ytdlp_cmd() + ['--help'],
+                capture_output=True, text=True, timeout=60
+            )
+            help_text = (probe.stdout or '') + (probe.stderr or '')
+            if 'js-runtimes' in help_text:
+                runtime_paths = (
+                    ('deno', '/root/.deno/bin/deno'),
+                    ('node', '/root/.nvm/versions/node/v20.20.2/bin/node'),
+                    ('node', '/usr/bin/node'),
+                )
+                added = set()
+                for runtime, runtime_path in runtime_paths:
+                    if runtime in added:
+                        continue
+                    if os.path.isfile(runtime_path) and os.access(runtime_path, os.X_OK):
+                        _JS_RUNTIME_ARGS += [
+                            '--js-runtimes', f'{runtime}:{runtime_path}'
+                        ]
+                        added.add(runtime)
+                        logger.info(
+                            'yt-dlp | JS runtime متاح: %s (%s)',
+                            runtime, runtime_path
+                        )
+        except Exception as exc:
+            logger.warning('yt-dlp | تعذر فحص JS runtimes: %s', exc)
     return _JS_RUNTIME_ARGS
 
 def _ytdlp_extractor_args():
@@ -3059,11 +3074,16 @@ def ytdlp_download(video_url, media_type='mp3', quality=720, known_meta=None, de
             if attempt < attempts - 1:
                 time.sleep(1)
         return proc
-    variant_cmds = [base_core + cookies_args + [video_url]]
-    variant_cmds.append(base_core + [video_url])
-    variant_cmds.append(base_core + clients_args + cookies_args + [video_url])
-    if cookies_args:
-        variant_cmds.append(base_core + clients_args + [video_url])
+    # إعطاء الأولوية للكوكيز الصالحة في جميع المحاولات
+    variant_cmds = [
+        base_core + clients_args + cookies_args + [video_url],
+        base_core + cookies_args + [video_url],
+    ]
+    # المحاولة بدون كوكيز تكون أخيرة فقط عند الحاجة
+    variant_cmds.extend([
+        base_core + clients_args + [video_url],
+        base_core + [video_url],
+    ])
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
     _dedup = []
     for _c in variant_cmds:
@@ -3090,6 +3110,66 @@ def ytdlp_download(video_url, media_type='mp3', quality=720, known_meta=None, de
             proc = _run_download(_alt_cmd, attempts=1)
             if proc.returncode == 0:
                 break
+    # Fallback مرن للصوت: تجربة صيغ متعددة بدل الاعتماد على format 18
+    if media_type == 'mp3' and (
+        proc.returncode != 0 or
+        not os.path.exists(os.path.join('downloads', f'{vid}.{ext}'))
+    ):
+        logger.warning('yt-dlp | بدء fallback مرن للصوت')
+
+        fallback_formats = [
+            'bestaudio[ext=m4a]/bestaudio/best',
+            'bestaudio',
+            'best'
+        ]
+
+        _fallback_done = False
+        for _fmt in fallback_formats:
+            fallback_core = _ytdlp_cmd() + [
+                '-f', _fmt,
+                '-o', out_tmpl,
+                '--no-playlist',
+                '--no-warnings',
+                '--no-progress',
+                '--socket-timeout', '20',
+                '--retries', '2',
+                '--fragment-retries', '2',
+                '--concurrent-fragments', '4'
+            ]
+
+            if shutil.which('ffmpeg'):
+                fallback_core += ['-x', '--audio-format', 'm4a']
+
+            fallback_variants = [
+                fallback_core + clients_args + cookies_args + [video_url],
+                fallback_core + clients_args + [video_url],
+                fallback_core + cookies_args + [video_url],
+                fallback_core + [video_url]
+            ]
+
+            _fallback_seen = set()
+            for _fallback_cmd in fallback_variants:
+                _fallback_key = tuple(_fallback_cmd)
+                if _fallback_key in _fallback_seen:
+                    continue
+                _fallback_seen.add(_fallback_key)
+
+                proc = _run_download(_fallback_cmd, attempts=1)
+                _expected = os.path.join('downloads', f'{vid}.m4a')
+                if proc.returncode == 0 and os.path.exists(_expected):
+                    ext = 'm4a'
+                    _fallback_done = True
+                    logger.info('yt-dlp | نجح fallback الصوت بصيغة M4A (%s)', _fmt)
+                    break
+
+                logger.warning(
+                    'yt-dlp | فشل fallback (%s): %s',
+                    _fmt, (proc.stderr or '').strip()[-250:]
+                )
+
+            if _fallback_done:
+                break
+
     path = os.path.join('downloads', f'{vid}.{ext}')
     if proc.returncode == 0 and (not os.path.exists(path)):
         import glob as _glob
