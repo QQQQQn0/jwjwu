@@ -1,8 +1,4 @@
-"""Notify bot developers once when a Telegram user first starts the bot.
-
-Import and call register_new_user_notifications(bot, DEVELOPER_IDS) after
-the TeleBot instance and DEVELOPER_IDS have been initialized.
-"""
+"""Persistent first-time /start notifications for Wolf bot developers."""
 from __future__ import annotations
 
 import json
@@ -16,8 +12,12 @@ logger = logging.getLogger("BOT")
 _LOCK = threading.Lock()
 
 
-def register_new_user_notifications(bot, developer_ids, data_file=None):
-    """Register a /start handler and notify developers only for first-time users."""
+def notify_new_user(bot, message, developer_ids, data_file=None):
+    """Notify configured developers once per Telegram user, then return."""
+    user = getattr(message, "from_user", None)
+    if not user or getattr(user, "is_bot", False):
+        return False
+
     ids = []
     for value in (developer_ids or []):
         try:
@@ -30,60 +30,50 @@ def register_new_user_notifications(bot, developer_ids, data_file=None):
     else:
         data_file = Path(data_file)
 
-    def load_seen():
+    user_id = str(user.id)
+    with _LOCK:
         try:
             with data_file.open("r", encoding="utf-8") as fh:
-                value = json.load(fh)
-            return set(str(x) for x in value) if isinstance(value, list) else set()
+                stored = json.load(fh)
+            seen = set(str(x) for x in stored) if isinstance(stored, list) else set()
         except FileNotFoundError:
-            return set()
+            seen = set()
         except Exception:
-            logger.exception("NEW_USER | could not read seen-users file")
-            return set()
+            logger.exception("NEW_USER | failed reading first-start database")
+            return False
 
-    def save_seen(seen):
+        if user_id in seen:
+            return False
+
+        seen.add(user_id)
         data_file.parent.mkdir(parents=True, exist_ok=True)
         temp = data_file.with_suffix(data_file.suffix + ".tmp")
-        with temp.open("w", encoding="utf-8") as fh:
-            json.dump(sorted(seen), fh, ensure_ascii=False)
-        os.replace(temp, data_file)
-
-    @bot.message_handler(commands=["start"], content_types=["text"])
-    def _notify_first_start(message):
-        user = getattr(message, "from_user", None)
-        if not user or getattr(user, "is_bot", False):
-            return
-
-        user_id = str(user.id)
-        with _LOCK:
-            seen = load_seen()
-            if user_id in seen:
-                return
-            seen.add(user_id)
+        try:
+            with temp.open("w", encoding="utf-8") as fh:
+                json.dump(sorted(seen), fh, ensure_ascii=False)
+            os.replace(temp, data_file)
+        except Exception:
+            logger.exception("NEW_USER | failed saving first-start database")
             try:
-                save_seen(seen)
+                temp.unlink(missing_ok=True)
             except Exception:
-                logger.exception("NEW_USER | could not save seen-users file")
-                return
+                pass
+            return False
 
-        username = getattr(user, "username", None)
-        first_name = getattr(user, "first_name", None) or "غير معروف"
-        display_username = f"@{username}" if username else "غير متوفر"
-        joined_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-        notice = (
-            "🆕 مستخدم جديد دخل البوت\n\n"
-            f"👤 الاسم: {first_name}\n"
-            f"🔗 اليوزر: {display_username}\n"
-            f"🆔 الآيدي: {user_id}\n"
-            f"🕒 الوقت: {joined_at}"
-        )
-        for developer_id in ids:
-            try:
-                bot.send_message(developer_id, notice)
-            except Exception:
-                logger.exception(
-                    "NEW_USER | notification failed for developer %s",
-                    developer_id,
-                )
-
-    return _notify_first_start
+    username = getattr(user, "username", None)
+    first_name = getattr(user, "first_name", None) or "غير معروف"
+    display_username = f"@{username}" if username else "غير متوفر"
+    joined_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    notice = (
+        "🆕 مستخدم جديد دخل البوت\\n\\n"
+        f"👤 الاسم: {first_name}\\n"
+        f"🔗 اليوزر: {display_username}\\n"
+        f"🆔 الآيدي: {user_id}\\n"
+        f"🕒 الوقت: {joined_at}"
+    )
+    for developer_id in ids:
+        try:
+            bot.send_message(developer_id, notice)
+        except Exception:
+            logger.exception("NEW_USER | notification failed for developer %s", developer_id)
+    return True
