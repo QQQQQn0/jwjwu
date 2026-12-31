@@ -81,6 +81,7 @@ TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN', '').strip()
 if not TELEGRAM_TOKEN:
     raise RuntimeError('TELEGRAM_TOKEN is required; set it before starting the bot')
 OFFICIAL_BOT_USERNAME = 'X3mhai'
+DEVELOPER_NAME = 'Raoi'
 DEVELOPER_USERNAME = 'cv3zw'
 DEVELOPER_URL = 'https://t.me/cv3zw'
 SOURCE_CHANNEL_URL = 'https://t.me/LaaEooo'
@@ -145,6 +146,7 @@ if CHILD_CONFIG_FILE and os.path.exists(CHILD_CONFIG_FILE):
         SESSION_DATA_FILE = _child_cfg.get('session_data_file', SESSION_DATA_FILE)
         ident0 = _child_cfg.get('bot_identity') or {}
         BOT_DISPLAY_NAME = ident0.get('name') or BOT_DISPLAY_NAME
+        DEVELOPER_NAME = ident0.get('dev_name') or DEVELOPER_NAME
         DEVELOPER_USERNAME = ident0.get('developer') or DEVELOPER_USERNAME
         DEVELOPER_URL = _normalize_tg_username_url(ident0.get('developer_url') or DEVELOPER_USERNAME, DEVELOPER_URL)
         # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
@@ -2185,6 +2187,45 @@ def _welcome_reply_action(text):
     normalized = normalized.replace('️', '').replace('\u200d', '').strip().casefold()
     return WELCOME_REPLY_ACTIONS.get(normalized)
 
+def send_developer_card(message, channel_post=False):
+    """Send the developer profile card in groups, private chats, and channels."""
+    dev_id = int(DEVELOPER_IDS[0]) if DEVELOPER_IDS else 0
+    username = str(DEVELOPER_USERNAME or 'cv3zw').lstrip('@')
+    caption = (
+        f'- Dev Name : {DEVELOPER_NAME}\n'
+        f'- Dev User : @{username}\n'
+        f'- Dev iD : {dev_id}'
+    )
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    markup.add(types.InlineKeyboardButton(text='( Raoi )', url=DEVELOPER_URL or f'https://t.me/{username}'))
+    photo = None
+    if DEVELOPER_PHOTO_URL:
+        try:
+            photo = _resolve_photo_source(DEVELOPER_PHOTO_URL)
+        except Exception as exc:
+            logger.warning('DEVELOPER_CARD | configured photo unavailable: %s', exc)
+    if photo is None and dev_id:
+        try:
+            profile = bot.get_user_profile_photos(dev_id, limit=1)
+            if profile and profile.photos and profile.photos[0]:
+                photo = profile.photos[0][-1].file_id
+        except Exception as exc:
+            logger.warning('DEVELOPER_CARD | profile photo lookup failed: %s', exc)
+    kwargs = {}
+    if getattr(message, 'message_id', None) is not None:
+        kwargs['reply_to_message_id'] = message.message_id
+    try:
+        if photo:
+            send_rich_media_photo(message.chat.id, photo, caption=caption, reply_markup=markup, **kwargs)
+        else:
+            send_rich_text(message.chat.id, caption, reply_markup=markup, **kwargs)
+    except Exception as exc:
+        log_err('send_developer_card', exc)
+        try:
+            send_rich_text(message.chat.id, caption, reply_markup=markup, **kwargs)
+        except Exception as fallback_exc:
+            log_err('send_developer_card_fallback', fallback_exc)
+
 @bot.message_handler(func=lambda m: bool(m.text) and _welcome_reply_action(m.text) is not None, content_types=['text'])
 def handle_welcome_reply_button(message):
     # 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
@@ -2197,6 +2238,9 @@ def handle_welcome_reply_button(message):
     if action == 'protection':
         send_rich_text(message.chat.id, PROTECT_TEXT, reply_markup=protect_menu_markup(), parse_mode='MarkdownV2')
         return
+    if action == 'developer':
+        send_developer_card(message)
+        return
     link_actions = {'install': (BUY_BOT_URL, 'التواصل للتنصيب', 'diamond_ok', 'للتنصيب والتواصل، اضغط الزر أدناه.'), 'developer': (DEVELOPER_URL, 'المطور', 'person_ok', 'رابط المطور:'), 'channel': (SOURCE_CHANNEL_URL, 'قناة البوت', 'arrow_next', 'رابط قناة البوت:'), 'add_group': (f'https://t.me/{BOT_USERNAME or OFFICIAL_BOT_USERNAME}?startgroup=true', 'إضافة البوت إلى مجموعة', 'airplane', 'لإضافة البوت إلى مجموعة، اضغط الزر واختر المجموعة.')}
     url, label, icon_key, reply_text = link_actions[action]
     if not url:
@@ -2205,6 +2249,10 @@ def handle_welcome_reply_button(message):
     mk = types.InlineKeyboardMarkup(row_width=1)
     mk.row(gbtn(label, icon_key, url=url))
     send_rich_text(message.chat.id, reply_text, reply_markup=mk)
+
+@bot.channel_post_handler(func=lambda m: bool(m.text) and m.text.strip().casefold() in ('المطور', '/المطور', 'developer'))
+def cmd_developer_channel_post(message):
+    send_developer_card(message, channel_post=True)
 
 @bot.message_handler(commands=['المالك', 'مالك', 'owner'])
 def cmd_owner(message):
