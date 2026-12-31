@@ -14,3 +14,8 @@ downloads/
 *.db
 *.sqlite3
 .DS_Store
+
+# Private browser cookies / login sessions — never commit these
+youtube_cookies.txt
+cookies.txt
+tiktok_cookies.txt
